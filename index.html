@@ -1,0 +1,2783 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+<title>响器 · RESONANCE — Bessel Eigenmode Vessel</title>
+<meta name="description" content="A real-time bronze singing bowl &amp; Chladni vessel in one 96 KB HTML file. Zero textures, zero audio samples, zero external dependencies. 65,536 GPU grains and 6-partial modal bell audio driven by the exact same Bessel roots j′(m,n)." />
+<meta name="theme-color" content="#0b0a08" />
+<meta property="og:type" content="website" />
+<meta property="og:title" content="响器 · RESONANCE — Bessel Eigenmode Vessel" />
+<meta property="og:description" content="65,536 GPU grains, refractive caustics, and procedural singing-bowl audio driven by the exact same Bessel roots j′(m,n). Single HTML file, zero assets." />
+<meta property="og:url" content="https://heyjoy.github.io/resonance/" />
+<meta property="og:image" content="https://heyjoy.github.io/resonance/og.png" />
+<meta property="og:image:width" content="1200" />
+<meta property="og:image:height" content="630" />
+<meta name="twitter:card" content="summary_large_image" />
+<meta name="twitter:title" content="响器 · RESONANCE — Bessel Eigenmode Vessel" />
+<meta name="twitter:description" content="Real-time WebGL2 Chladni vessel &amp; modal bell synthesizer. 65,536 grains, zero textures, zero samples, zero dependencies." />
+<meta name="twitter:image" content="https://heyjoy.github.io/resonance/og.png" />
+<style>
+  *, *::before, *::after {
+    box-sizing: border-box;
+  }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    min-height: 100vh;
+    background: #0b0a08;
+    color: #ece7dd;
+    font-family: -apple-system, BlinkMacSystemFont, "PingFang SC", "Helvetica Neue", sans-serif;
+    -webkit-font-smoothing: antialiased;
+    overflow-x: hidden;
+  }
+
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px 20px 26px;
+  }
+
+  .rv-root {
+    --rv-bg: var(--background, #0f0e0c);
+    --rv-fg: var(--foreground, #ece7dd);
+    --rv-muted: var(--muted-foreground, #8e8679);
+    --rv-card: var(--card, #171512);
+    --rv-card-fg: var(--card-foreground, #ece7dd);
+    --rv-border: var(--border, rgba(236, 231, 221, 0.14));
+    --rv-accent: var(--accent, rgba(214, 178, 108, 0.18));
+    --rv-accent-fg: var(--accent-foreground, #f2d594);
+    --rv-radius: var(--radius, 10px);
+    --rv-mono: var(--font-mono, "SF Mono", "JetBrains Mono", ui-monospace, Menlo, monospace);
+    --rv-serif: "Songti SC", "STSong", "Iowan Old Style", "Palatino Linotype", "Noto Serif CJK SC", Georgia, serif;
+    width: 100%;
+    max-width: 1120px;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .rv-stage {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 10;
+    min-height: 400px;
+    max-height: min(680px, calc(100vh - 165px));
+    border-radius: var(--rv-radius);
+    overflow: hidden;
+    background: #0b0a08;
+    border: 1px solid var(--rv-border);
+    cursor: grab;
+    touch-action: none;
+    user-select: none;
+  }
+
+  .rv-stage.rv-stirring {
+    cursor: crosshair;
+  }
+
+  .rv-stage.rv-rim {
+    cursor: pointer;
+  }
+
+  .rv-stage.rv-orbiting {
+    cursor: grabbing;
+  }
+
+  #rv-canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+  }
+
+  .rv-overlay {
+    position: absolute;
+    inset: 0;
+    pointer-events: none;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 18px 22px;
+  }
+
+  .rv-head {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 16px;
+  }
+
+  .rv-title-block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .rv-title {
+    margin: 0;
+    font-family: var(--rv-serif);
+    font-weight: 500;
+    font-size: clamp(18px, 2.2vw, 24px);
+    letter-spacing: 0.24em;
+    color: rgba(244, 238, 224, 0.92);
+    text-shadow: 0 2px 14px rgba(0, 0, 0, 0.65);
+    line-height: 1.1;
+  }
+
+  .rv-subtitle {
+    font-family: var(--rv-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.2em;
+    text-transform: uppercase;
+    color: rgba(214, 202, 178, 0.56);
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.7);
+  }
+
+  .rv-telemetry {
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 3px;
+    font-family: var(--rv-mono);
+    font-size: 10px;
+    letter-spacing: 0.08em;
+    color: rgba(236, 228, 210, 0.68);
+    font-variant-numeric: tabular-nums;
+    text-shadow: 0 1px 10px rgba(0, 0, 0, 0.8);
+  }
+
+  .rv-telemetry-primary {
+    color: rgba(240, 210, 146, 0.92);
+    font-size: 10.5px;
+    letter-spacing: 0.12em;
+  }
+
+  .rv-foot {
+    display: flex;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: 12px;
+  }
+
+  .rv-hint {
+    font-family: var(--rv-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.11em;
+    color: rgba(236, 228, 210, 0.52);
+    background: rgba(12, 10, 8, 0.42);
+    border: 1px solid rgba(236, 228, 210, 0.1);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    padding: 5px 10px;
+    border-radius: 999px;
+    transition: opacity 0.8s ease;
+  }
+
+  .rv-hint.rv-hidden {
+    opacity: 0;
+  }
+
+  .rv-mat-label {
+    font-family: var(--rv-serif);
+    font-size: 11px;
+    letter-spacing: 0.18em;
+    color: rgba(236, 228, 210, 0.45);
+    text-shadow: 0 1px 8px rgba(0, 0, 0, 0.8);
+  }
+
+  .rv-fallback {
+    position: absolute;
+    inset: 0;
+    display: none;
+    align-items: center;
+    justify-content: center;
+    flex-direction: column;
+    gap: 8px;
+    padding: 24px;
+    text-align: center;
+    background: #100e0b;
+    color: #e6dfd2;
+    font-family: var(--rv-mono);
+    font-size: 12px;
+  }
+
+  .rv-fallback.visible {
+    display: flex;
+  }
+
+  /* Slim museum instrument dock */
+  .rv-dock {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px 18px;
+    padding: 12px 16px;
+    border-radius: var(--rv-radius);
+    background: var(--rv-card);
+    color: var(--rv-card-fg);
+    border: 1px solid var(--rv-border);
+  }
+
+  .rv-group {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+  }
+
+  .rv-group-label {
+    font-family: var(--rv-mono);
+    font-size: 9.5px;
+    letter-spacing: 0.12em;
+    color: var(--rv-muted);
+    white-space: nowrap;
+  }
+
+  .rv-lattice-wrap {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+
+  .rv-lattice {
+    display: grid;
+    grid-template-columns: repeat(7, 1fr);
+    gap: 3px;
+    padding: 4px;
+    border-radius: 6px;
+    border: 1px solid var(--rv-border);
+    background: color-mix(in srgb, var(--rv-bg) 70%, transparent);
+  }
+
+  .rv-node {
+    width: 14px;
+    height: 14px;
+    padding: 0;
+    border: 1px solid transparent;
+    border-radius: 3px;
+    background: color-mix(in srgb, var(--rv-muted) 22%, transparent);
+    cursor: pointer;
+    position: relative;
+    transition: transform 0.14s ease, background-color 0.14s ease, border-color 0.14s ease;
+  }
+
+  .rv-node:hover {
+    background: color-mix(in srgb, var(--rv-muted) 50%, transparent);
+    transform: scale(1.18);
+  }
+
+  .rv-node.active {
+    background: #c89d54;
+    border-color: #f3d9a4;
+    box-shadow: 0 0 8px rgba(200, 157, 84, 0.55);
+  }
+
+  .rv-preview {
+    width: 44px;
+    height: 44px;
+    border-radius: 50%;
+    border: 1px solid var(--rv-border);
+    background: #100e0b;
+    flex-shrink: 0;
+  }
+
+  .rv-btn-row {
+    display: flex;
+    align-items: center;
+    gap: 5px;
+    flex-wrap: wrap;
+  }
+
+  .rv-btn {
+    appearance: none;
+    border: 1px solid var(--rv-border);
+    background: transparent;
+    color: var(--rv-card-fg);
+    font-family: var(--rv-mono);
+    font-size: 10.5px;
+    letter-spacing: 0.06em;
+    padding: 5px 10px;
+    border-radius: 6px;
+    cursor: pointer;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    transition: background-color 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+    white-space: nowrap;
+  }
+
+  .rv-btn:hover {
+    background: var(--rv-accent);
+    color: var(--rv-accent-fg);
+    border-color: color-mix(in srgb, var(--rv-accent-fg) 40%, var(--rv-border));
+  }
+
+  .rv-btn.active {
+    background: var(--rv-accent);
+    color: var(--rv-accent-fg);
+    border-color: #c89d54;
+  }
+
+  .rv-swatch {
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    display: inline-block;
+    flex-shrink: 0;
+  }
+
+  .rv-divider {
+    width: 1px;
+    height: 22px;
+    background: var(--rv-border);
+  }
+
+  .rv-caption {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: 6px 16px;
+    font-family: var(--rv-mono);
+    font-size: 10px;
+    color: var(--rv-muted);
+    letter-spacing: 0.04em;
+    padding: 0 2px;
+  }
+
+  @media (max-width: 720px) {
+    .rv-divider {
+      display: none;
+    }
+    .rv-dock {
+      padding: 10px 12px;
+    }
+    .rv-overlay {
+      padding: 12px 14px;
+    }
+    .rv-stage {
+      min-height: 290px;
+    }
+  }
+</style>
+</head>
+<body>
+<div class="rv-root">
+  <div class="rv-stage" id="rv-stage">
+    <canvas id="rv-canvas"></canvas>
+    <div class="rv-overlay">
+      <div class="rv-head">
+        <div class="rv-title-block">
+          <h1 class="rv-title">响 器</h1>
+          <div class="rv-subtitle">RESONANCE · BESSEL EIGENMODE VESSEL</div>
+        </div>
+        <div class="rv-telemetry">
+          <div class="rv-telemetry-primary" id="rv-mode-readout">MODE (3, 2) · j′ = 8.015</div>
+          <div id="rv-phys-readout">248.4 Hz · 65,536 GRAINS · 60 FPS</div>
+        </div>
+      </div>
+      <div class="rv-foot">
+        <div class="rv-hint" id="rv-hint">拖曳池面拨水 · 点击池沿叩响 · 拖曳外侧旋转 · Space 叩击</div>
+        <div class="rv-mat-label" id="rv-mat-label">青瓷 · 泥金</div>
+      </div>
+    </div>
+    <div class="rv-fallback" id="rv-fallback">
+      <div>此环境未启用 WebGL2 浮点渲染管线</div>
+      <div id="rv-fallback-detail"></div>
+    </div>
+  </div>
+
+  <div class="rv-dock">
+    <div class="rv-lattice-wrap">
+      <canvas class="rv-preview" id="rv-preview" width="88" height="88" title="Eigenmode nodal pattern preview"></canvas>
+      <div class="rv-group" style="flex-direction:column;align-items:flex-start;gap:4px;">
+        <span class="rv-group-label" id="rv-lattice-label">本征模 (m, n) · m=0..6, n=1..4</span>
+        <div class="rv-lattice" id="rv-lattice" role="group" aria-label="Bessel eigenmode selector"></div>
+      </div>
+    </div>
+
+    <div class="rv-divider"></div>
+
+    <div class="rv-group">
+      <span class="rv-group-label">器质</span>
+      <div class="rv-btn-row" id="rv-materials">
+        <button class="rv-btn active" data-mat="0"><span class="rv-swatch" style="background:linear-gradient(135deg,#2d5e59,#e5bc66)"></span>青瓷</button>
+        <button class="rv-btn" data-mat="1"><span class="rv-swatch" style="background:linear-gradient(135deg,#9b9fa8,#d93822)"></span>玄汞</button>
+        <button class="rv-btn" data-mat="2"><span class="rv-swatch" style="background:linear-gradient(135deg,#b87d32,#2b50a8)"></span>琥珀</button>
+      </div>
+    </div>
+
+    <div class="rv-divider"></div>
+
+    <div class="rv-btn-row">
+      <button class="rv-btn" id="rv-strike" title="Strike vessel rim (Space)">叩 Strike</button>
+      <button class="rv-btn" id="rv-bow" title="Toggle continuous singing-bowl bow">吟 Bow</button>
+      <button class="rv-btn" id="rv-scatter" title="Scatter grains outward (R)">散 Scatter</button>
+      <button class="rv-btn" id="rv-sound" title="Enable procedural modal audio (M)">声 Mute</button>
+      <button class="rv-btn" id="rv-reset" title="Reset camera view">复位</button>
+    </div>
+  </div>
+
+  <div class="rv-caption">
+    <span>GPU 实时求解：256² 二维阻尼波动 PDE + 65,536 粒声压势场沙金堆积 + 折射焦散光线步进 + 冰裂纹青瓷釉 PBR</span>
+    <span>音频合成：同一组贝塞尔零点 j′<sub>m,n</sub> 驱动的 6 阶非谐振钵模态合成 · <a href="https://github.com/Heyjoy/resonance" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;text-underline-offset:3px;opacity:.8">Source</a></span>
+  </div>
+</div>
+
+<script>
+(() => {
+  'use strict';
+
+  // ---------------------------------------------------------------------------
+  // 1. High-Precision Bessel J_m(x) & Neumann Roots j'_{m,n} (Miller Recurrence)
+  // ---------------------------------------------------------------------------
+  const BESSEL_M_MAX = 7; // store m = 0..7 so J'_m = 0.5*(J_{m-1} - J_{m+1}) works through m=6
+  const BESSEL_X_MAX = 26.0;
+  const BESSEL_SAMPLES = 512;
+
+  function evalBesselAllM(x) {
+    const out = new Float64Array(BESSEL_M_MAX + 1);
+    if (x < 1e-12) {
+      out[0] = 1.0;
+      return out;
+    }
+    const start = Math.max(BESSEL_M_MAX + 44, Math.ceil(x) + 44);
+    let fNext = 0.0;
+    let fCurr = 1.0;
+    let sum = 0.0;
+    for (let k = start; k >= 1; k--) {
+      if (k <= BESSEL_M_MAX) out[k] = fCurr;
+      if (k % 2 === 0) sum += 2.0 * fCurr;
+      const fPrev = (2.0 * k / x) * fCurr - fNext;
+      fNext = fCurr;
+      fCurr = fPrev;
+      // Rescale to prevent overflow for large start - x
+      if (Math.abs(fCurr) > 1e120) {
+        const s = 1e-120;
+        fCurr *= s;
+        fNext *= s;
+        sum *= s;
+        for (let i = 0; i <= BESSEL_M_MAX; i++) out[i] *= s;
+      }
+    }
+    out[0] = fCurr;
+    sum += fCurr;
+    const inv = 1.0 / sum;
+    for (let i = 0; i <= BESSEL_M_MAX; i++) out[i] *= inv;
+    return out;
+  }
+
+  function besselDeriv(m, x) {
+    const J = evalBesselAllM(x);
+    if (m === 0) return -J[1];
+    return 0.5 * (J[m - 1] - J[m + 1]);
+  }
+
+  function buildBesselTable() {
+    const table = new Float32Array(BESSEL_SAMPLES * (BESSEL_M_MAX + 1));
+    for (let i = 0; i < BESSEL_SAMPLES; i++) {
+      const x = (i / (BESSEL_SAMPLES - 1)) * BESSEL_X_MAX;
+      const J = evalBesselAllM(x);
+      for (let m = 0; m <= BESSEL_M_MAX; m++) {
+        table[m * BESSEL_SAMPLES + i] = J[m];
+      }
+    }
+    // Find exact positive roots of J'_m(x) = 0 for m=0..6, n=1..4
+    const roots = [];
+    for (let m = 0; m <= 6; m++) {
+      const row = [];
+      let prevX = m === 0 ? 0.35 : 0.15;
+      let prevV = besselDeriv(m, prevX);
+      const step = 0.04;
+      for (let x = prevX + step; x < BESSEL_X_MAX - 0.5 && row.length < 4; x += step) {
+        const v = besselDeriv(m, x);
+        if (prevV === 0 || (prevV < 0 && v > 0) || (prevV > 0 && v < 0)) {
+          let a = prevX, b = x, va = prevV;
+          for (let it = 0; it < 28; it++) {
+            const mid = 0.5 * (a + b);
+            const vm = besselDeriv(m, mid);
+            if ((va < 0 && vm < 0) || (va > 0 && vm > 0)) {
+              a = mid;
+              va = vm;
+            } else {
+              b = mid;
+            }
+          }
+          row.push(0.5 * (a + b));
+        }
+        prevX = x;
+        prevV = v;
+      }
+      roots.push(row);
+    }
+    return { table, roots };
+  }
+
+  const BESSEL = buildBesselTable();
+  const BASE_ROOT = BESSEL.roots[0][0]; // j'_{0,1} = 3.83170597
+
+  function sampleBesselJS(m, x) {
+    const t = Math.max(0, Math.min(1, x / BESSEL_X_MAX)) * (BESSEL_SAMPLES - 1);
+    const i0 = Math.floor(t);
+    const i1 = Math.min(BESSEL_SAMPLES - 1, i0 + 1);
+    const f = t - i0;
+    const base = m * BESSEL_SAMPLES;
+    return BESSEL.table[base + i0] * (1 - f) + BESSEL.table[base + i1] * f;
+  }
+
+  function modeFrequency(m, nIdx) {
+    const root = BESSEL.roots[m][nIdx];
+    // Singing-bowl flexural scaling mapped into warm meditative octave (125..495 Hz)
+    const raw = 128.0 * Math.pow(root / BASE_ROOT, 0.90);
+    return raw;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 2. Material Worlds Definition
+  // ---------------------------------------------------------------------------
+  const MATERIALS = [
+    {
+      name: '青瓷 · 泥金',
+      // Deep Song-dynasty Ru/Longquan celadon under translucent emerald-obsidian water + 24k gold dust
+      fluidColor: [0.025, 0.095, 0.088],
+      fluidAbsorb: [6.8, 2.35, 2.75],
+      ior: 1.335,
+      isMercury: 0.0,
+      grainColor: [1.00, 0.79, 0.31],
+      grainDark: [0.24, 0.13, 0.02],
+      grainMetal: 0.98,
+      rimColor: [0.36, 0.25, 0.14],
+      rimRough: 0.24,
+      glazeBase: [0.082, 0.195, 0.175],
+      glazeCrackle: [0.014, 0.012, 0.010],
+      tableColor: [0.036, 0.034, 0.032],
+      causticTint: [1.00, 0.86, 0.56],
+      airGrain: [1.00, 0.83, 0.38]
+    },
+    {
+      name: '玄汞 · 朱砂',
+      // Liquid obsidian-chrome mercury in hammered copper/basalt mortar + vivid mineral cinnabar
+      fluidColor: [0.58, 0.62, 0.68],
+      fluidAbsorb: [0.0, 0.0, 0.0],
+      ior: 1.62,
+      isMercury: 1.0,
+      grainColor: [0.88, 0.12, 0.07],
+      grainDark: [0.18, 0.015, 0.01],
+      grainMetal: 0.12,
+      rimColor: [0.46, 0.25, 0.16],
+      rimRough: 0.21,
+      glazeBase: [0.05, 0.05, 0.06],
+      glazeCrackle: [0.16, 0.14, 0.13],
+      tableColor: [0.028, 0.030, 0.034],
+      causticTint: [0.92, 0.96, 1.00],
+      airGrain: [0.98, 0.20, 0.12]
+    },
+    {
+      name: '琥珀 · 青金',
+      // Smoked cognac honey-amber resin over warm carved travertine + deep ultramarine lapis dust
+      fluidColor: [0.34, 0.12, 0.014],
+      fluidAbsorb: [1.45, 4.90, 11.2],
+      ior: 1.54,
+      isMercury: 0.0,
+      grainColor: [0.14, 0.38, 0.92],
+      grainDark: [0.025, 0.06, 0.22],
+      grainMetal: 0.22,
+      rimColor: [0.38, 0.29, 0.19],
+      rimRough: 0.30,
+      glazeBase: [0.36, 0.25, 0.14],
+      glazeCrackle: [0.12, 0.07, 0.035],
+      tableColor: [0.042, 0.035, 0.028],
+      causticTint: [1.00, 0.70, 0.28],
+      airGrain: [0.22, 0.48, 0.98]
+    }
+  ];
+
+  // ---------------------------------------------------------------------------
+  // 3. Web Audio Procedural Modal Synthesizer + Vaulted Stone Hall Reverb
+  // ---------------------------------------------------------------------------
+  class ModalAudioEngine {
+    constructor() {
+      this.ctx = null;
+      this.enabled = false;
+      this.bowing = false;
+      this.master = null;
+      this.reverb = null;
+      this.bowGain = null;
+      this.bowFilters = [];
+      this.currentMode = { m: 3, n: 1 };
+    }
+
+    ensureContext() {
+      if (this.ctx) return this.ctx;
+      const AC = window.AudioContext || window.webkitAudioContext;
+      if (!AC) return null;
+      const ctx = new AC();
+      this.ctx = ctx;
+
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -14;
+      comp.knee.value = 18;
+      comp.ratio.value = 4;
+      comp.connect(ctx.destination);
+
+      const master = ctx.createGain();
+      master.gain.value = 0.78;
+      master.connect(comp);
+      this.master = master;
+
+      // Procedural stone-hall impulse response (2.6s stereo)
+      const irLen = Math.floor(ctx.sampleRate * 2.6);
+      const ir = ctx.createBuffer(2, irLen, ctx.sampleRate);
+      for (let ch = 0; ch < 2; ch++) {
+        const d = ir.getChannelData(ch);
+        let lp = 0;
+        for (let i = 0; i < irLen; i++) {
+          const t = i / irLen;
+          const env = Math.pow(1 - t, 2.75) * (0.85 + 0.15 * Math.sin(i * 0.0021 + ch * 1.4));
+          const white = (Math.random() * 2 - 1);
+          lp = lp * 0.72 + white * 0.28;
+          d[i] = (lp * 0.7 + white * 0.3) * env * 0.55;
+        }
+        // Subtle early sanctuary reflections
+        const refl = [0.019, 0.041, 0.067, 0.113, 0.168];
+        for (let r = 0; r < refl.length; r++) {
+          const idx = Math.floor((refl[r] + ch * 0.003) * ctx.sampleRate);
+          if (idx < irLen) d[idx] += 0.28 * Math.pow(0.76, r);
+        }
+      }
+
+      const conv = ctx.createConvolver();
+      conv.buffer = ir;
+      const wet = ctx.createGain();
+      wet.gain.value = 0.48;
+      conv.connect(wet);
+      wet.connect(master);
+      this.reverb = conv;
+
+      // Continuous singing-bowl bow generator (filtered pink noise through 4 modal resonators)
+      const noiseLen = ctx.sampleRate * 3;
+      const noiseBuf = ctx.createBuffer(1, noiseLen, ctx.sampleRate);
+      const nd = noiseBuf.getChannelData(0);
+      let b0 = 0, b1 = 0, b2 = 0;
+      for (let i = 0; i < noiseLen; i++) {
+        const w = Math.random() * 2 - 1;
+        b0 = 0.997 * b0 + w * 0.029;
+        b1 = 0.985 * b1 + w * 0.032;
+        b2 = 0.950 * b2 + w * 0.048;
+        nd[i] = (b0 + b1 + b2 + w * 0.08) * 1.8;
+      }
+      const noiseSrc = ctx.createBufferSource();
+      noiseSrc.buffer = noiseBuf;
+      noiseSrc.loop = true;
+
+      const bowGain = ctx.createGain();
+      bowGain.gain.value = 0.0;
+      bowGain.connect(master);
+      bowGain.connect(conv);
+      this.bowGain = bowGain;
+
+      // Gentle rim friction amplitude wobble
+      const lfo = ctx.createOscillator();
+      lfo.frequency.value = 0.37;
+      const lfoGain = ctx.createGain();
+      lfoGain.gain.value = 0.28;
+      const bowMod = ctx.createGain();
+      bowMod.gain.value = 0.72;
+      lfo.connect(lfoGain);
+      lfoGain.connect(bowMod.gain);
+      noiseSrc.connect(bowMod);
+
+      this.bowFilters = [];
+      const gains = [1.0, 0.52, 0.28, 0.16];
+      const qs = [78, 92, 108, 120];
+      for (let i = 0; i < 4; i++) {
+        const f = ctx.createBiquadFilter();
+        f.type = 'bandpass';
+        f.Q.value = qs[i];
+        const g = ctx.createGain();
+        g.gain.value = gains[i];
+        bowMod.connect(f);
+        f.connect(g);
+        g.connect(bowGain);
+        this.bowFilters.push(f);
+      }
+
+      noiseSrc.start();
+      lfo.start();
+      this.updateBowFrequencies(this.currentMode.m, this.currentMode.n);
+      return ctx;
+    }
+
+    getPartials(m, nIdx) {
+      const f0 = modeFrequency(m, nIdx);
+      const r0 = BESSEL.roots[m][nIdx];
+      // Pair genuine adjacent Bessel zeros as overtones of the same physical vessel
+      const candidates = [
+        r0,
+        BESSEL.roots[Math.min(6, m + 1)][nIdx],
+        BESSEL.roots[m][Math.min(3, nIdx + 1)],
+        BESSEL.roots[Math.max(0, m - 1)][Math.min(3, nIdx + 1)],
+        BESSEL.roots[Math.min(6, m + 2)][Math.min(3, nIdx + 1)],
+        BESSEL.roots[Math.min(6, m + 3)][Math.min(3, nIdx + 1)]
+      ];
+      return candidates.map((r, i) => {
+        const ratio = i === 0 ? 1.0 : Math.max(1.28, Math.pow(r / r0, 1.06));
+        return Math.min(2600, f0 * ratio * (i >= 4 ? 1.45 : 1.0));
+      });
+    }
+
+    updateBowFrequencies(m, nIdx) {
+      this.currentMode = { m, n: nIdx };
+      if (!this.ctx || !this.bowFilters.length) return;
+      const now = this.ctx.currentTime;
+      const partials = this.getPartials(m, nIdx);
+      for (let i = 0; i < this.bowFilters.length; i++) {
+        this.bowFilters[i].frequency.setTargetAtTime(partials[i], now, 0.24);
+      }
+    }
+
+    setEnabled(flag) {
+      this.enabled = flag;
+      if (flag) {
+        const ctx = this.ensureContext();
+        if (ctx && ctx.state === 'suspended') ctx.resume();
+        if (this.bowing) this.setBow(true);
+      } else if (this.ctx && this.bowGain) {
+        this.bowGain.gain.setTargetAtTime(0.0, this.ctx.currentTime, 0.14);
+      }
+    }
+
+    setBow(flag) {
+      this.bowing = flag;
+      if (!this.ctx || !this.bowGain) return;
+      const target = (this.enabled && flag) ? 0.55 : 0.0;
+      this.bowGain.gain.setTargetAtTime(target, this.ctx.currentTime, 0.35);
+    }
+
+    strike(m, nIdx, strength = 1.0) {
+      if (!this.enabled) return;
+      const ctx = this.ensureContext();
+      if (!ctx) return;
+      if (ctx.state === 'suspended') ctx.resume();
+      const now = ctx.currentTime;
+      const partials = this.getPartials(m, nIdx);
+      const amps = [0.22, 0.12, 0.075, 0.045, 0.025, 0.015];
+      const decays = [4.6, 3.2, 2.3, 1.65, 1.15, 0.72];
+
+      // Subtle soft-felt mallet transient
+      const burstLen = Math.floor(ctx.sampleRate * 0.045);
+      const burst = ctx.createBuffer(1, burstLen, ctx.sampleRate);
+      const bd = burst.getChannelData(0);
+      for (let i = 0; i < burstLen; i++) {
+        const e = Math.pow(1 - i / burstLen, 2.4);
+        bd[i] = (Math.random() * 2 - 1) * e;
+      }
+      const bSrc = ctx.createBufferSource();
+      bSrc.buffer = burst;
+      const bFilt = ctx.createBiquadFilter();
+      bFilt.type = 'bandpass';
+      bFilt.frequency.value = Math.min(1800, partials[0] * 3.1);
+      bFilt.Q.value = 1.6;
+      const bGain = ctx.createGain();
+      bGain.gain.setValueAtTime(0.16 * strength, now);
+      bSrc.connect(bFilt);
+      bFilt.connect(bGain);
+      bGain.connect(this.master);
+      bGain.connect(this.reverb);
+      bSrc.start(now);
+
+      // 6 doublet-beating inharmonic bell partials
+      for (let i = 0; i < partials.length; i++) {
+        const freq = partials[i];
+        const beat = 0.65 + i * 0.38;
+        const dur = decays[i] * (0.8 + 0.25 * strength);
+        for (let pair = 0; pair < 2; pair++) {
+          const osc = ctx.createOscillator();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq + (pair === 0 ? -beat * 0.5 : beat * 0.5), now);
+          const g = ctx.createGain();
+          const peak = amps[i] * strength * (pair === 0 ? 0.55 : 0.45);
+          g.gain.setValueAtTime(0.0001, now);
+          g.gain.linearRampToValueAtTime(peak, now + 0.006 + i * 0.0015);
+          g.gain.exponentialRampToValueAtTime(0.0001, now + dur);
+
+          const panner = ctx.createStereoPanner();
+          panner.pan.value = (pair === 0 ? -1 : 1) * (0.14 + i * 0.06);
+
+          osc.connect(g);
+          g.connect(panner);
+          panner.connect(this.master);
+          panner.connect(this.reverb);
+          osc.start(now);
+          osc.stop(now + dur + 0.08);
+        }
+      }
+    }
+  }
+
+  // ---------------------------------------------------------------------------
+  // 4. WebGL2 Initialization & Helpers
+  // ---------------------------------------------------------------------------
+  const stage = document.getElementById('rv-stage');
+  const canvas = document.getElementById('rv-canvas');
+  const fallbackEl = document.getElementById('rv-fallback');
+  const fallbackDetail = document.getElementById('rv-fallback-detail');
+
+  function showFallback(msg) {
+    fallbackDetail.textContent = msg;
+    fallbackEl.classList.add('visible');
+    console.error('[ResonanceVessel]', msg);
+  }
+
+  const gl = canvas.getContext('webgl2', {
+    antialias: false,
+    alpha: false,
+    depth: false,
+    stencil: false,
+    powerPreference: 'high-performance',
+    preserveDrawingBuffer: false
+  });
+
+  if (!gl) {
+    showFallback('WebGL2 context creation failed.');
+    return;
+  }
+
+  const extFloat = gl.getExtension('EXT_color_buffer_float');
+  const extHalf = gl.getExtension('EXT_color_buffer_half_float');
+  if (!extFloat && !extHalf) {
+    showFallback('Missing EXT_color_buffer_float / EXT_color_buffer_half_float.');
+    return;
+  }
+
+  // Use RGBA32F for physics accuracy if EXT_color_buffer_float exists, else RGBA16F.
+  // Density FBO uses RGBA16F universally so additive hardware blending works without EXT_float_blend.
+  const simInternalFormat = extFloat ? gl.RGBA32F : gl.RGBA16F;
+  const simType = extFloat ? gl.FLOAT : gl.HALF_FLOAT;
+  const densityInternalFormat = gl.RGBA16F;
+  const densityType = gl.HALF_FLOAT;
+
+  function compileShader(type, source, label) {
+    const sh = gl.createShader(type);
+    gl.shaderSource(sh, source);
+    gl.compileShader(sh);
+    if (!gl.getShaderParameter(sh, gl.COMPILE_STATUS)) {
+      const log = gl.getShaderInfoLog(sh) || 'unknown shader error';
+      console.error(`[Shader ${label}]`, log);
+      throw new Error(`Shader ${label}: ${log}`);
+    }
+    return sh;
+  }
+
+  function createProgram(vsSrc, fsSrc, label) {
+    const prog = gl.createProgram();
+    const vs = compileShader(gl.VERTEX_SHADER, vsSrc, `${label}:VS`);
+    const fs = compileShader(gl.FRAGMENT_SHADER, fsSrc, `${label}:FS`);
+    gl.attachShader(prog, vs);
+    gl.attachShader(prog, fs);
+    gl.linkProgram(prog);
+    if (!gl.getProgramParameter(prog, gl.LINK_STATUS)) {
+      const log = gl.getProgramInfoLog(prog) || 'unknown link error';
+      console.error(`[Program ${label}]`, log);
+      throw new Error(`Program ${label}: ${log}`);
+    }
+    gl.deleteShader(vs);
+    gl.deleteShader(fs);
+    return prog;
+  }
+
+  function createTex(w, h, internalFormat, format, type, data, wrap = gl.CLAMP_TO_EDGE) {
+    const tex = gl.createTexture();
+    gl.bindTexture(gl.TEXTURE_2D, tex);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, wrap);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, wrap);
+    gl.texImage2D(gl.TEXTURE_2D, 0, internalFormat, w, h, 0, format, type, data);
+    return tex;
+  }
+
+  function createFBO(textures, label) {
+    const fb = gl.createFramebuffer();
+    gl.bindFramebuffer(gl.FRAMEBUFFER, fb);
+    const bufs = [];
+    for (let i = 0; i < textures.length; i++) {
+      gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0 + i, gl.TEXTURE_2D, textures[i], 0);
+      bufs.push(gl.COLOR_ATTACHMENT0 + i);
+    }
+    gl.drawBuffers(bufs);
+    const status = gl.checkFramebufferStatus(gl.FRAMEBUFFER);
+    if (status !== gl.FRAMEBUFFER_COMPLETE) {
+      throw new Error(`FBO ${label} incomplete: 0x${status.toString(16)}`);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    return fb;
+  }
+
+  // ---------------------------------------------------------------------------
+  // 5. Shaders
+  // ---------------------------------------------------------------------------
+  const FULLSCREEN_VS = `#version 300 es
+  precision highp float;
+  out vec2 vUv;
+  void main() {
+    vec2 p = vec2((gl_VertexID << 1) & 2, gl_VertexID & 2);
+    vUv = p;
+    gl_Position = vec4(p * 2.0 - 1.0, 0.0, 1.0);
+  }`;
+
+  const GLSL_COMMON = `
+  vec4 sampleBilinear(sampler2D tex, vec2 uv, vec2 res) {
+    vec2 st = uv * res - 0.5;
+    vec2 f = fract(st);
+    ivec2 i0 = ivec2(floor(st));
+    ivec2 maxI = ivec2(res) - 1;
+    ivec2 p00 = clamp(i0, ivec2(0), maxI);
+    ivec2 p10 = clamp(i0 + ivec2(1, 0), ivec2(0), maxI);
+    ivec2 p01 = clamp(i0 + ivec2(0, 1), ivec2(0), maxI);
+    ivec2 p11 = clamp(i0 + ivec2(1, 1), ivec2(0), maxI);
+    vec4 a = texelFetch(tex, p00, 0);
+    vec4 b = texelFetch(tex, p10, 0);
+    vec4 c = texelFetch(tex, p01, 0);
+    vec4 d = texelFetch(tex, p11, 0);
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+
+  float sampleBessel(sampler2D bTex, int m, float x) {
+    float u = clamp(x / ${BESSEL_X_MAX.toFixed(1)}, 0.0, 1.0) * ${(BESSEL_SAMPLES - 1).toFixed(1)};
+    int i0 = int(floor(u));
+    int i1 = min(${BESSEL_SAMPLES - 1}, i0 + 1);
+    float f = u - float(i0);
+    float a = texelFetch(bTex, ivec2(i0, m), 0).r;
+    float b = texelFetch(bTex, ivec2(i1, m), 0).r;
+    return mix(a, b, f);
+  }
+
+  float evalMode(sampler2D bTex, vec2 p, int m, float k, float rot) {
+    float r = length(p);
+    if (r > 1.04) return 0.0;
+    float theta = atan(p.y, p.x) + rot;
+    float rad = sampleBessel(bTex, m, k * r);
+    // Normalize higher m peak amplitude subtly so every eigenmode carves vivid patterns
+    float boost = (m == 0) ? 1.0 : 1.55;
+    float ang = (m == 0) ? 1.0 : cos(float(m) * theta);
+    return rad * ang * boost;
+  }
+
+  float hash12(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * 0.1031);
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.x + p3.y) * p3.z);
+  }
+
+  vec2 hash22(vec2 p) {
+    vec3 p3 = fract(vec3(p.xyx) * vec3(0.1031, 0.1030, 0.0973));
+    p3 += dot(p3, p3.yzx + 33.33);
+    return fract((p3.xx + p3.yz) * p3.zy);
+  }
+  `;
+
+  // Pass 1: 2D Damped Shallow-Wave PDE + Standing Bessel Eigenmode Driver
+  const WAVE_FS = `#version 300 es
+  precision highp float;
+  in vec2 vUv;
+  out vec4 fragColor;
+
+  uniform sampler2D uWave;
+  uniform sampler2D uBessel;
+  uniform vec2 uRes;
+  uniform float uTime;
+  uniform float uDt;
+  uniform int uM0;
+  uniform float uK0;
+  uniform int uM1;
+  uniform float uK1;
+  uniform float uModeBlend;
+  uniform float uExcite;
+  uniform vec4 uPointer;      // xy = basin pos, z = strength, w = radius
+  uniform vec4 uPointerVel;   // xy = velocity
+  uniform vec4 uStrike;       // xy = rim hit pos, z = strength, w = active flag
+  uniform float uBow;
+
+  ${GLSL_COMMON}
+
+  void main() {
+    vec2 p = vUv * 2.0 - 1.0;
+    float r = length(p);
+    ivec2 coord = ivec2(gl_FragCoord.xy);
+    vec4 cur = texelFetch(uWave, coord, 0);
+
+    if (r > 0.995) {
+      fragColor = vec4(0.0);
+      return;
+    }
+
+    vec2 inv = 1.0 / uRes;
+    // Neumann reflection boundary condition near the rigid bronze rim
+    vec2 eX = vec2(inv.x, 0.0);
+    vec2 eY = vec2(0.0, inv.y);
+    vec2 uvL = length((vUv - eX) * 2.0 - 1.0) > 0.988 ? vUv : vUv - eX;
+    vec2 uvR = length((vUv + eX) * 2.0 - 1.0) > 0.988 ? vUv : vUv + eX;
+    vec2 uvD = length((vUv - eY) * 2.0 - 1.0) > 0.988 ? vUv : vUv - eY;
+    vec2 uvU = length((vUv + eY) * 2.0 - 1.0) > 0.988 ? vUv : vUv + eY;
+
+    float hC = cur.r;
+    float vC = cur.g;
+    float hL = texture(uWave, uvL).r;
+    float hR = texture(uWave, uvR).r;
+    float hD = texture(uWave, uvD).r;
+    float hU = texture(uWave, uvU).r;
+    float hUL = texture(uWave, length((vUv - eX + eY) * 2.0 - 1.0) > 0.988 ? vUv : vUv - eX + eY).r;
+    float hUR = texture(uWave, length((vUv + eX + eY) * 2.0 - 1.0) > 0.988 ? vUv : vUv + eX + eY).r;
+    float hDL = texture(uWave, length((vUv - eX - eY) * 2.0 - 1.0) > 0.988 ? vUv : vUv - eX - eY).r;
+    float hDR = texture(uWave, length((vUv + eX - eY) * 2.0 - 1.0) > 0.988 ? vUv : vUv + eX - eY).r;
+
+    // Isotropic 9-point Laplacian
+    float lap = (0.2 * (hL + hR + hD + hU) + 0.05 * (hUL + hUR + hDL + hDR)) - hC;
+
+    // Analytical standing wave eigenmode + slight singing-bowl doublet rotation
+    float rotA = 0.07 * sin(uTime * 0.43);
+    float e0 = evalMode(uBessel, p, uM0, uK0, rotA);
+    float e1 = evalMode(uBessel, p, uM1, uK1, -rotA * 0.7);
+    float eigen = mix(e0, e1, uModeBlend);
+
+    // Vivid standing-wave driver keeps ripples, reflections & caustics unmistakably alive
+    float driveAmp = (0.028 + 0.026 * uBow + 0.068 * uExcite);
+    float osc = sin(uTime * (6.2 + uK1 * 0.14)) * 0.74 + sin(uTime * (9.7 + uK1 * 0.11) + 0.9) * 0.26;
+    float force = eigen * osc * driveAmp;
+
+    // Interactive pointer ripple + directional wake
+    if (uPointer.z > 0.001) {
+      vec2 dp = p - uPointer.xy;
+      float d2 = dot(dp, dp);
+      float rad = max(uPointer.w, 0.035);
+      float g = exp(-d2 / (rad * rad));
+      float wake = dot(dp, uPointerVel.xy) * 22.0;
+      force += g * (uPointer.z * (wake - 0.18));
+    }
+
+    // Rim mallet strike sends dramatic arc across basin
+    if (uStrike.w > 0.5) {
+      float d = length(p - uStrike.xy);
+      float ring = exp(-pow((d - 0.07) / 0.095, 2.0));
+      force -= ring * uStrike.z * 0.42;
+    }
+
+    float c2 = 1.15;
+    float damp = mix(0.986, 0.993, uBow * 0.65);
+    float vNext = (vC + (c2 * lap + force) * uDt) * damp;
+    float hNext = hC + vNext * uDt;
+
+    // Very soft pull toward rim quietness prevents corner pile-up
+    float rimFade = smoothstep(0.992, 0.91, r);
+    hNext = clamp(hNext, -1.6, 1.6) * mix(0.92, 1.0, rimFade);
+    vNext = clamp(vNext, -2.5, 2.5);
+
+    // Track acoustic energy envelope (slow decay highlights transient ripples & active nodes)
+    float instEnergy = clamp(vNext * vNext * 3.8 + hNext * hNext * 1.4, 0.0, 2.5);
+    float energy = max(cur.b * 0.968, instEnergy * 0.55 + cur.b * 0.45);
+    // Keep eigen amplitude magnitude in .a for downstream shaders
+    float eigenMag = abs(eigen);
+
+    fragColor = vec4(hNext, vNext, energy, eigenMag);
+  }`;
+
+  // Pass 2: 65,536 GPU Particle Physics Ping-Pong (MRT: outPos + outVel)
+  const PARTICLE_FS = `#version 300 es
+  precision highp float;
+  in vec2 vUv;
+  layout(location = 0) out vec4 outPos; // xy = pos, z = airborne loft height, w = settledness
+  layout(location = 1) out vec4 outVel; // xy = vel, z = grain seed, w = spark phase
+
+  uniform sampler2D uPos;
+  uniform sampler2D uVel;
+  uniform sampler2D uWave;
+  uniform sampler2D uDensity;
+  uniform sampler2D uBessel;
+  uniform vec2 uWaveRes;
+  uniform vec2 uDensityRes;
+  uniform float uTime;
+  uniform float uDt;
+  uniform int uM0;
+  uniform float uK0;
+  uniform int uM1;
+  uniform float uK1;
+  uniform float uModeBlend;
+  uniform float uExcite;
+  uniform float uScatter;
+  uniform float uBow;
+  uniform vec4 uPointer;
+  uniform vec4 uPointerVel;
+  uniform vec4 uStrike;
+
+  ${GLSL_COMMON}
+
+  float eigenPotential(vec2 p) {
+    float rotA = 0.07 * sin(uTime * 0.43);
+    float e0 = evalMode(uBessel, p, uM0, uK0, rotA);
+    float e1 = evalMode(uBessel, p, uM1, uK1, -rotA * 0.7);
+    float e = mix(e0, e1, uModeBlend);
+    // Smoothed |E| potential keeps slope crisp even near flat center of high-m Bessel functions!
+    return sqrt(e * e + 0.0004);
+  }
+
+  void main() {
+    ivec2 idx = ivec2(gl_FragCoord.xy);
+    vec4 P = texelFetch(uPos, idx, 0);
+    vec4 V = texelFetch(uVel, idx, 0);
+
+    vec2 pos = P.xy;
+    float z = P.z;
+    vec2 vel = V.xy;
+    float seed = V.z;
+    float phase = V.w;
+
+    // 1. Acoustic radiation potential gradient -grad(E^2) pulls grains into true nodal lines
+    float eps = 0.008;
+    float potC = eigenPotential(pos);
+    float potR = eigenPotential(pos + vec2(eps, 0.0));
+    float potL = eigenPotential(pos - vec2(eps, 0.0));
+    float potU = eigenPotential(pos + vec2(0.0, eps));
+    float potD = eigenPotential(pos - vec2(0.0, eps));
+    vec2 gradPot = vec2(potR - potL, potU - potD) / (2.0 * eps);
+
+    // 2. Live shallow-wave height & acoustic energy gradient
+    vec2 wUv = pos * 0.5 + 0.5;
+    float eW = 1.0 / uWaveRes.x;
+    vec4 wC = sampleBilinear(uWave, wUv, uWaveRes);
+    vec4 wR = sampleBilinear(uWave, wUv + vec2(eW, 0.0), uWaveRes);
+    vec4 wL = sampleBilinear(uWave, wUv - vec2(eW, 0.0), uWaveRes);
+    vec4 wU = sampleBilinear(uWave, wUv + vec2(0.0, eW), uWaveRes);
+    vec4 wD = sampleBilinear(uWave, wUv - vec2(0.0, eW), uWaveRes);
+    vec2 gradWaveH = vec2(wR.r - wL.r, wU.r - wD.r) / (2.0 * eW);
+    vec2 gradWaveE = vec2(wR.b - wL.b, wU.b - wD.b) / (2.0 * eW);
+
+    // 3. Soft granular pile angle-of-repose repulsion from previous frame density buffer
+    float eD = 2.4 / uDensityRes.x;
+    float dR = sampleBilinear(uDensity, wUv + vec2(eD, 0.0), uDensityRes).r;
+    float dL = sampleBilinear(uDensity, wUv - vec2(eD, 0.0), uDensityRes).r;
+    float dU = sampleBilinear(uDensity, wUv + vec2(0.0, eD), uDensityRes).r;
+    float dD = sampleBilinear(uDensity, wUv - vec2(0.0, eD), uDensityRes).r;
+    vec2 gradDens = vec2(dR - dL, dU - dD) * 0.0155;
+
+    // Combine nodal attraction + transient wave push + subtle pile spreading
+    float transitioning = 1.0 - smoothstep(0.85, 1.0, uModeBlend);
+    float driftGain = 0.28 + 0.22 * uBow + 0.42 * uExcite + 0.85 * transitioning;
+    vec2 acc = -gradPot * driftGain;
+    acc -= gradWaveE * 0.025;
+    acc += gradWaveH * 0.018;
+    acc -= gradDens;
+
+    // High-frequency Chladni agitation liberates grains off old antinodes crisply during transitions
+    float vib = clamp(potC * 1.15 + wC.b * 0.55 + uExcite * 0.45 + transitioning * 0.75, 0.0, 2.5);
+    float ag = smoothstep(0.03, 0.38, vib) * (0.048 + 0.045 * uBow + 0.15 * uExcite + 0.28 * transitioning);
+    vec2 rand = hash22(pos * 13.7 + vec2(uTime * 1.9 + seed * 41.3, seed * 73.1)) - 0.5;
+    acc += rand * ag * 7.8;
+
+    // Subtle capillary curl keeps settled lines organic and alive
+    vec2 tangent = vec2(-pos.y, pos.x);
+    acc += tangent * (0.006 * sin(uTime * 0.55 + length(pos) * 5.0));
+
+    // Interactive pointer vortex & wake sweeping dust cleanly across fluid
+    if (uPointer.z > 0.001) {
+      vec2 dp = pos - uPointer.xy;
+      float d = length(dp);
+      float infl = exp(-d * d / 0.022);
+      vec2 away = dp / max(d, 0.004);
+      vec2 swirl = vec2(-away.y, away.x);
+      acc += (away * 1.35 + swirl * 0.95 + uPointerVel.xy * 18.0) * infl * uPointer.z;
+      if (infl > 0.12) z = max(z, infl * 0.36 * uPointer.z);
+    }
+
+    // Mallet strike ejects arc of shimmering airborne grains
+    if (uStrike.w > 0.5) {
+      vec2 dp = pos - uStrike.xy;
+      float d = length(dp);
+      float kick = exp(-d * d / 0.36) * uStrike.z;
+      vec2 dir = dp / max(d, 0.02);
+      vel += (dir * 0.34 + rand * 0.28) * kick;
+      z = max(z, (0.08 + 0.42 * fract(seed * 19.3)) * kick);
+    }
+
+    // Scatter button blast
+    if (uScatter > 0.01) {
+      vec2 dir = normalize(pos + rand * 0.15 + vec2(1e-4));
+      vel += (dir * (0.55 + 0.45 * fract(seed * 7.1)) + rand * 0.65) * uScatter;
+      z = max(z, (0.22 + 0.45 * fract(seed * 13.7)) * uScatter);
+    }
+
+    // Integrate planar velocity with fluid/viscous drag
+    vel += acc * uDt;
+    float drag = exp(-(3.2 + 2.4 * (1.0 - clamp(z, 0.0, 1.0))) * uDt);
+    vel *= drag;
+    float speed = length(vel);
+    if (speed > 1.35) vel *= (1.35 / speed);
+    pos += vel * uDt;
+
+    // Gentle acoustic lofting physics (vertical bounce over vibrating antinodes)
+    float grav = 1.65;
+    float targetLoft = max(0.0, vib - 0.55) * 0.032 * (0.35 + 0.65 * fract(seed * 29.7));
+    if (z > 0.002) {
+      z = max(0.0, z - grav * uDt * (0.35 + 0.65 * z) + (targetLoft - z) * 0.08);
+    } else {
+      z = max(z, targetLoft * (0.5 + 0.5 * sin(uTime * 11.0 + seed * 90.0)));
+    }
+    if (uExcite > 0.18 && vib > 0.28 && fract(seed * 31.1 + uTime * 2.3) > 0.94) {
+      z = max(z, uExcite * (0.14 + 0.24 * fract(seed * 11.9)));
+    }
+
+    // Circular bronze basin containment
+    float r = length(pos);
+    float maxR = 0.962;
+    if (r > maxR) {
+      vec2 n = pos / r;
+      pos = n * maxR;
+      float vn = dot(vel, n);
+      if (vn > 0.0) vel -= 1.45 * vn * n;
+    }
+
+    // Settledness metric controls how sharply the grain contributes to heaped dunes
+    float settled = 1.0 - smoothstep(0.015, 0.24, z + speed * 0.28);
+    phase = fract(phase + uDt * (0.3 + speed * 2.2));
+
+    outPos = vec4(pos, z, settled);
+    outVel = vec4(vel, seed, phase);
+  }`;
+
+  // Pass 3: Splat 65,536 particles into 512x512 Grain Heap Density Field
+  const DENSITY_VS = `#version 300 es
+  precision highp float;
+  uniform sampler2D uPos;
+  uniform sampler2D uVel;
+  uniform int uGrid;
+  out float vSettled;
+  out float vEnergy;
+  out float vSeed;
+
+  void main() {
+    int id = gl_VertexID;
+    ivec2 coord = ivec2(id % uGrid, id / uGrid);
+    vec4 P = texelFetch(uPos, coord, 0);
+    vec4 V = texelFetch(uVel, coord, 0);
+    vSettled = P.w;
+    vEnergy = clamp(length(V.xy) * 2.4 + P.z * 3.0, 0.0, 1.0);
+    vSeed = V.z;
+    // Slight size swell for soft organic pile blending
+    gl_PointSize = mix(2.2, 3.6, vSettled * (0.4 + 0.6 * fract(vSeed * 17.3)));
+    gl_Position = vec4(P.xy, 0.0, 1.0);
+  }`;
+
+  const DENSITY_FS = `#version 300 es
+  precision highp float;
+  in float vSettled;
+  in float vEnergy;
+  in float vSeed;
+  out vec4 fragColor;
+
+  void main() {
+    vec2 c = gl_PointCoord * 2.0 - 1.0;
+    float d2 = dot(c, c);
+    if (d2 > 1.0) discard;
+    float soft = exp(-d2 * 2.8);
+    float sharp = exp(-d2 * 8.5);
+    float mass = soft * (0.042 * vSettled + 0.012);
+    float peak = sharp * (0.036 * vSettled + 0.008 * fract(vSeed * 37.1));
+    float spark = sharp * vEnergy * 0.05;
+    fragColor = vec4(mass, peak, spark, 1.0);
+  }`;
+
+  // Pass 5: 3D Lofted Airborne Grain & Micro-Glint Sprite Pass (synced to exact camera!)
+  const AIR_VS = `#version 300 es
+  precision highp float;
+  uniform sampler2D uPos;
+  uniform sampler2D uVel;
+  uniform sampler2D uWave;
+  uniform vec2 uWaveRes;
+  uniform int uGrid;
+  uniform int uStride;
+  uniform vec3 uCamPos;
+  uniform vec3 uCamFwd;
+  uniform vec3 uCamRight;
+  uniform vec3 uCamUp;
+  uniform float uFocal;
+  uniform float uAspect;
+  uniform vec2 uViewport;
+  uniform float uTime;
+
+  out float vAlpha;
+  out float vHot;
+  out float vSeed;
+
+  void main() {
+    int id = gl_VertexID * uStride;
+    ivec2 coord = ivec2(id % uGrid, id / uGrid);
+    vec4 P = texelFetch(uPos, coord, 0);
+    vec4 V = texelFetch(uVel, coord, 0);
+    float z = P.z;
+    float speed = length(V.xy);
+    float seed = V.z;
+    float show = smoothstep(0.018, 0.085, z) + 0.14 * smoothstep(0.92, 0.99, fract(sin(uTime * 1.6 + seed * 117.3) * 43758.5));
+
+    if (show < 0.05 || length(P.xy) > 0.985) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      gl_PointSize = 0.0;
+      vAlpha = 0.0;
+      vHot = 0.0;
+      vSeed = seed;
+      return;
+    }
+
+    vec2 wUv = P.xy * 0.5 + 0.5;
+    float wh = texture(uWave, wUv).r * 0.036;
+    vec3 world = vec3(P.x, wh + z * 0.52 + 0.008, P.y);
+
+    vec3 d = world - uCamPos;
+    float cz = dot(d, uCamFwd);
+    if (cz < 0.1) {
+      gl_Position = vec4(2.0, 2.0, 2.0, 1.0);
+      gl_PointSize = 0.0;
+      vAlpha = 0.0;
+      return;
+    }
+    float cx = dot(d, uCamRight);
+    float cy = dot(d, uCamUp);
+
+    vec2 ndc = vec2((cx * uFocal) / (cz * uAspect), (cy * uFocal) / cz);
+    gl_Position = vec4(ndc, 0.0, 1.0);
+    float px = (1.6 + 2.6 * fract(seed * 23.1) + z * 3.8) * (uViewport.y / 640.0);
+    gl_PointSize = clamp(px * (3.0 / cz), 1.0, 5.5);
+
+    vAlpha = clamp(show * (0.45 + 0.55 * z) * (0.6 + 0.4 * sin(uTime * 14.0 + seed * 91.0)), 0.0, 0.95);
+    vHot = clamp(z * 1.4 + speed * 0.8, 0.0, 1.0);
+    vSeed = seed;
+  }`;
+
+  const AIR_FS = `#version 300 es
+  precision highp float;
+  uniform vec3 uAirColor;
+  in float vAlpha;
+  in float vHot;
+  in float vSeed;
+  out vec4 fragColor;
+
+  void main() {
+    vec2 c = gl_PointCoord * 2.0 - 1.0;
+    float d2 = dot(c, c);
+    if (d2 > 1.0) discard;
+    float core = exp(-d2 * 5.2);
+    float halo = exp(-d2 * 1.8) * 0.35;
+    vec3 col = mix(uAirColor * 0.9, vec3(1.0, 0.96, 0.86), vHot * 0.55);
+    float a = (core + halo) * vAlpha;
+    fragColor = vec4(col * a, a);
+  }`;
+
+  // Pass 4: Full Raymarched Architectural Vessel + Fluid Refraction + Jacobian Caustics + Heaped PBR Grains
+  const RENDER_FS = `#version 300 es
+  precision highp float;
+  in vec2 vUv;
+  out vec4 fragColor;
+
+  uniform sampler2D uWave;
+  uniform sampler2D uDensity;
+  uniform vec2 uWaveRes;
+  uniform vec2 uDensityRes;
+  uniform vec2 uResolution;
+  uniform float uTime;
+  uniform float uExcite;
+  uniform float uRimFlash;
+  uniform float uRimAngle;
+
+  uniform vec3 uCamPos;
+  uniform vec3 uCamFwd;
+  uniform vec3 uCamRight;
+  uniform vec3 uCamUp;
+  uniform float uFocal;
+
+  // Material uniforms
+  uniform vec3 uFluidColor;
+  uniform vec3 uFluidAbsorb;
+  uniform float uIor;
+  uniform float uIsMercury;
+  uniform vec3 uGrainColor;
+  uniform vec3 uGrainDark;
+  uniform float uGrainMetal;
+  uniform vec3 uRimColor;
+  uniform float uRimRough;
+  uniform vec3 uGlazeBase;
+  uniform vec3 uGlazeCrackle;
+  uniform vec3 uTableColor;
+  uniform vec3 uCausticTint;
+
+  ${GLSL_COMMON}
+
+  const float TABLE_Y = -0.278;
+  const float RIM_TOP_Y = 0.072;
+  const float R_INNER = 1.0;
+  const float R_OUTER = 1.175;
+  const float WAVE_AMP = 0.068;
+
+  // Procedural Voronoi ice-crackle celadon glaze network (binglie)
+  float crackleNetwork(vec2 p, float scale) {
+    vec2 g = p * scale;
+    vec2 ip = floor(g);
+    vec2 fp = fract(g);
+    float d1 = 8.0;
+    float d2 = 8.0;
+    for (int y = -1; y <= 1; y++) {
+      for (int x = -1; x <= 1; x++) {
+        vec2 nb = vec2(float(x), float(y));
+        vec2 pt = hash22(ip + nb);
+        pt = 0.5 + 0.42 * sin(pt * 6.28318);
+        float d = length(nb + pt - fp);
+        if (d < d1) {
+          d2 = d1;
+          d1 = d;
+        } else if (d < d2) {
+          d2 = d;
+        }
+      }
+    }
+    return smoothstep(0.055, 0.0, d2 - d1);
+  }
+
+  float valueNoise(vec2 p) {
+    vec2 i = floor(p);
+    vec2 f = fract(p);
+    f = f * f * (3.0 - 2.0 * f);
+    float a = hash12(i);
+    float b = hash12(i + vec2(1.0, 0.0));
+    float c = hash12(i + vec2(0.0, 1.0));
+    float d = hash12(i + vec2(1.0, 1.0));
+    return mix(mix(a, b, f.x), mix(c, d, f.x), f.y);
+  }
+
+  float fbm(vec2 p) {
+    float v = 0.0;
+    float a = 0.5;
+    mat2 rot = mat2(0.80, 0.60, -0.60, 0.80);
+    for (int i = 0; i < 4; i++) {
+      v += a * valueNoise(p);
+      p = rot * p * 2.04 + 1.3;
+      a *= 0.5;
+    }
+    return v;
+  }
+
+  float sdRoundBox2D(vec2 p, vec2 b, float r) {
+    vec2 q = abs(p) - b + r;
+    return length(max(q, 0.0)) + min(max(q.x, q.y), 0.0) - r;
+  }
+
+  // Axisymmetric Song-dynasty singing bowl / celadon acoustic basin SDF
+  float mapVessel(vec3 p) {
+    float r = length(p.xz);
+    float y = p.y;
+    // Sleek chamfered bronze deck (r: 0.996..1.168) smoothly blended with curved belly
+    float dRim = sdRoundBox2D(vec2(r - 1.082, y - 0.008), vec2(0.088, 0.056), 0.020);
+    // Graceful curving ceramic/bronze singing-bowl belly sweeping inward to recessed foot ring
+    float tBelly = clamp((0.02 - y) / (0.02 - (TABLE_Y + 0.032)), 0.0, 1.0);
+    float bellyR = mix(1.168, 0.68, pow(tBelly, 1.38));
+    float innerR = mix(0.995, 0.60, pow(tBelly, 1.25));
+    float dBelly = max(r - bellyR, innerR - r);
+    dBelly = max(dBelly, max(y - 0.025, (TABLE_Y + 0.034) - y));
+    // Sculpted recessed pedestal foot ring resting solidly on the dark stone plinth
+    float dFoot = sdRoundBox2D(vec2(r - 0.66, y - (TABLE_Y + 0.020)), vec2(0.068, 0.020), 0.008);
+    // Concave basin inner floor below water
+    float floorY = -0.155 + 0.058 * min(r * r, 1.05);
+    float dFloor = max(y - floorY, r - 1.015);
+    dFloor = max(dFloor, (TABLE_Y + 0.022) - y);
+
+    // Smooth-min blend fuses deck & belly into one continuous hand-turned vessel profile
+    float k = 0.024;
+    float h = clamp(0.5 + 0.5 * (dBelly - dRim) / k, 0.0, 1.0);
+    float d = mix(dBelly, dRim, h) - k * h * (1.0 - h);
+    d = min(d, dFoot);
+    d = min(d, dFloor);
+    return d;
+  }
+
+  float mapScene(vec3 p) {
+    return min(mapVessel(p), p.y - TABLE_Y);
+  }
+
+  vec3 calcVesselNormal(vec3 p) {
+    const vec2 e = vec2(0.0012, -0.0012);
+    return normalize(
+      e.xyy * mapVessel(p + e.xyy) +
+      e.yyx * mapVessel(p + e.yyx) +
+      e.yxy * mapVessel(p + e.yxy) +
+      e.xxx * mapVessel(p + e.xxx)
+    );
+  }
+
+  // High-contrast Tadao Ando concrete pavilion clerestory lighting environment
+  vec3 sampleStudioEnv(vec3 rd) {
+    float y = clamp(rd.y, -1.0, 1.0);
+    // Deep moody sanctuary ceiling so liquid mercury reads like molten dark obsidian-silver
+    vec3 col = mix(vec3(0.015, 0.014, 0.013), vec3(0.048, 0.055, 0.068), smoothstep(-0.08, 0.72, y));
+
+    // Primary warm gallery softbox window (raking left-front-high)
+    vec3 keyDir = normalize(vec3(-0.62, 0.56, -0.46));
+    float kDot = dot(rd, keyDir);
+    col += vec3(3.10, 2.52, 1.78) * pow(max(kDot, 0.0), 68.0) * 1.45;
+    // Crisp architectural rectangular skylight strip reflected across fluid ripples
+    float kBox = smoothstep(0.84, 0.90, kDot) * smoothstep(0.32, 0.55, rd.y);
+    col += vec3(1.65, 1.38, 1.02) * kBox * 0.95;
+
+    // Secondary cool narrow clerestory slit (high back-right — carves liquid waves!)
+    float slitAz = dot(normalize(vec2(rd.x, rd.z) + 1e-4), normalize(vec2(0.68, 0.73)));
+    float slit = smoothstep(0.76, 0.84, rd.y) * smoothstep(0.95, 0.90, rd.y) * smoothstep(0.62, 0.95, slitAz);
+    col += vec3(1.75, 1.98, 2.35) * slit * 1.25;
+
+    // Delicate far-horizon gallery bounce strip
+    col += vec3(0.11, 0.088, 0.068) * exp(-abs(y - 0.06) * 8.5);
+    return col;
+  }
+
+  float fresnelSchlick(float cosTheta, float F0) {
+    return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+  }
+
+  vec3 fresnelSchlickVec(float cosTheta, vec3 F0) {
+    return F0 + (1.0 - F0) * pow(clamp(1.0 - cosTheta, 0.0, 1.0), 5.0);
+  }
+
+  float distributionGGX(float NdotH, float rough) {
+    float a = rough * rough;
+    float a2 = a * a;
+    float denom = NdotH * NdotH * (a2 - 1.0) + 1.0;
+    return a2 / max(3.14159265 * denom * denom, 0.0001);
+  }
+
+  float softShadow(vec3 ro, vec3 rd) {
+    float res = 1.0;
+    float t = 0.03;
+    for (int i = 0; i < 20; i++) {
+      float h = mapVessel(ro + rd * t);
+      if (h < 0.001) return 0.0;
+      res = min(res, 7.5 * h / t);
+      t += clamp(h, 0.025, 0.16);
+      if (t > 2.8) break;
+    }
+    return clamp(res, 0.0, 1.0);
+  }
+
+  // Live wave height + exact normal + Laplacian curvature for caustics
+  float waveHeight(vec2 p) {
+    float r = length(p);
+    if (r > 0.996) return 0.0;
+    vec2 uv = p * 0.5 + 0.5;
+    vec4 w = sampleBilinear(uWave, uv, uWaveRes);
+    // Gentle meniscus lift hugging the bronze inner wall
+    float meniscus = smoothstep(0.90, 0.995, r) * 0.011;
+    return w.r * WAVE_AMP + meniscus;
+  }
+
+  vec3 waveNormal(vec2 p, out float energy, out float jacCausticR, out float jacCausticG, out float jacCausticB) {
+    float e = 2.0 / uWaveRes.x;
+    vec2 uv = p * 0.5 + 0.5;
+    float hC = sampleBilinear(uWave, uv, uWaveRes).r;
+    float hL = sampleBilinear(uWave, uv - vec2(e, 0.0), uWaveRes).r;
+    float hR = sampleBilinear(uWave, uv + vec2(e, 0.0), uWaveRes).r;
+    float hD = sampleBilinear(uWave, uv - vec2(0.0, e), uWaveRes).r;
+    float hU = sampleBilinear(uWave, uv + vec2(0.0, e), uWaveRes).r;
+    float hUL = sampleBilinear(uWave, uv + vec2(-e, e), uWaveRes).r;
+    float hUR = sampleBilinear(uWave, uv + vec2(e, e), uWaveRes).r;
+    float hDL = sampleBilinear(uWave, uv + vec2(-e, -e), uWaveRes).r;
+    float hDR = sampleBilinear(uWave, uv + vec2(e, -e), uWaveRes).r;
+
+    energy = sampleBilinear(uWave, uv, uWaveRes).b;
+
+    float gx = (hR - hL) / (2.0 * e);
+    float gy = (hU - hD) / (2.0 * e);
+    float hxx = (hR - 2.0 * hC + hL) / (e * e);
+    float hyy = (hU - 2.0 * hC + hD) / (e * e);
+    float hxy = (hUR - hUL - hDR + hDL) / (4.0 * e * e);
+
+    // Real optical caustic focusing from refracted Jacobian determinant with vivid chromatic dispersion
+    float alphaG = 0.0032;
+    float alphaR = 0.00275;
+    float alphaB = 0.00368;
+    float jR = (1.0 + alphaR * hxx) * (1.0 + alphaR * hyy) - alphaR * alphaR * hxy * hxy;
+    float jG = (1.0 + alphaG * hxx) * (1.0 + alphaG * hyy) - alphaG * alphaG * hxy * hxy;
+    float jB = (1.0 + alphaB * hxx) * (1.0 + alphaB * hyy) - alphaB * alphaB * hxy * hxy;
+    jacCausticR = clamp(1.0 / max(abs(jR), 0.18), 0.0, 5.2);
+    jacCausticG = clamp(1.0 / max(abs(jG), 0.18), 0.0, 5.2);
+    jacCausticB = clamp(1.0 / max(abs(jB), 0.18), 0.0, 5.2);
+
+    // Add meniscus slope near inner wall
+    float r = length(p);
+    vec2 menGrad = vec2(0.0);
+    if (r > 0.88) {
+      float mSlope = smoothstep(0.88, 0.995, r) * 0.22;
+      menGrad = (p / max(r, 1e-4)) * mSlope;
+    }
+
+    return normalize(vec3(-(gx * WAVE_AMP + menGrad.x), 1.0, -(gy * WAVE_AMP + menGrad.y)));
+  }
+
+  // Soft-compressed heap height from accumulated particle density texture
+  float heapHeightAt(vec2 p) {
+    if (length(p) > 0.98) return 0.0;
+    vec2 uv = p * 0.5 + 0.5;
+    vec4 d = sampleBilinear(uDensity, uv, uDensityRes);
+    float m = 1.0 - exp(-d.r * 1.35);
+    float pk = 1.0 - exp(-d.g * 1.65);
+    return m * 0.72 + pk * 0.28;
+  }
+
+  // Shade heaped physical mineral/gold dust ridges with self-shadowing & micro-facet glitter
+  vec3 shadeGrainHeap(vec2 p, vec3 baseUnder, vec3 L, vec3 V, float subDepth) {
+    vec2 uv = p * 0.5 + 0.5;
+    vec4 d = sampleBilinear(uDensity, uv, uDensityRes);
+    float mass = 1.0 - exp(-d.r * 1.45);
+    if (mass < 0.01) return baseUnder;
+
+    float e = 2.0 / uDensityRes.x;
+    float hL = heapHeightAt(p - vec2(e, 0.0));
+    float hR = heapHeightAt(p + vec2(e, 0.0));
+    float hD = heapHeightAt(p - vec2(0.0, e));
+    float hU = heapHeightAt(p + vec2(0.0, e));
+
+    // Crisp granular micro-relief normal
+    vec2 micro = hash22(floor(p * 340.0)) - 0.5;
+    float roughGrain = mix(0.28, 0.16, uGrainMetal);
+    vec3 N = normalize(vec3(-(hR - hL) * 4.8 + micro.x * 0.38, 1.0, -(hU - hD) * 4.8 + micro.y * 0.38));
+
+    // Self-shadowing across neighboring dust dunes toward key light
+    float sh = 1.0;
+    vec2 lDir = normalize(L.xz + 1e-4);
+    float h0 = mass;
+    for (int i = 1; i <= 3; i++) {
+      float hs = heapHeightAt(p + lDir * float(i) * 0.014);
+      sh = min(sh, 1.0 - clamp((hs - h0) * 1.8, 0.0, 0.58));
+    }
+
+    vec3 H = normalize(L + V);
+    float NdotL = max(dot(N, L), 0.0);
+    float NdotV = max(dot(N, V), 0.001);
+    float NdotH = max(dot(N, H), 0.0);
+
+    // Metallic/mineral dual-tone albedo + organic stipple feathering so dunes feel like real powder, not smooth clay!
+    float stipple = hash12(floor(p * 420.0));
+    float stippleMed = hash12(floor(p * 190.0) + 19.7);
+    float crest = smoothstep(0.18, 0.88, mass);
+    vec3 albedo = mix(uGrainDark, uGrainColor, clamp(0.28 + 0.72 * crest + (stipple - 0.5) * 0.22, 0.0, 1.0));
+    vec3 F0 = mix(vec3(0.045), albedo, uGrainMetal);
+    vec3 F = fresnelSchlickVec(max(dot(H, V), 0.0), F0);
+    float D = distributionGGX(NdotH, roughGrain);
+    vec3 spec = F * D * 0.52 * sh;
+
+    // Fine crystalline flake glint as camera/wave moves
+    vec2 cell = floor(p * 290.0);
+    float rSeed = hash12(cell);
+    vec3 randN = normalize(vec3(hash12(cell + 17.3) - 0.5, 0.68, hash12(cell + 41.9) - 0.5));
+    float glint = pow(max(dot(normalize(L + V), randN), 0.0), 42.0) * smoothstep(0.70, 0.99, rSeed) * mass;
+    spec += mix(vec3(1.0, 0.95, 0.85), uGrainColor, 0.35) * glint * 1.95 * sh;
+
+    vec3 diff = albedo * (1.0 - uGrainMetal * 0.78) * (0.26 + 0.98 * NdotL * sh);
+    vec3 envRef = sampleStudioEnv(reflect(-V, N)) * F * (0.65 + 0.35 * uGrainMetal);
+    // Warm energized ember boost when grains are violently skittering
+    vec3 excited = uGrainColor * d.b * 0.42;
+
+    vec3 grainCol = diff + spec + envRef + excited;
+
+    // Subtle glaze/water attenuation when resting deeper in translucent fluid (except mercury top-film)
+    float subAttn = mix(exp(-uFluidAbsorb.g * subDepth * 0.18), 1.0, smoothstep(0.30, 0.88, mass) * 0.72 + uIsMercury);
+    grainCol *= mix(0.78, 1.0, subAttn);
+
+    // Grounded contact AO immediately darkening underlying glaze around dense heap edges
+    float edgeAO = 1.0 - 0.42 * smoothstep(0.03, 0.28, mass) * (1.0 - smoothstep(0.28, 0.82, mass));
+    // Feather pile boundaries organically with granular speck noise
+    float noisyMass = mass + (stipple - 0.46) * 0.24 * smoothstep(0.01, 0.38, mass) * (1.0 - smoothstep(0.45, 0.92, mass))
+      + (stippleMed - 0.5) * 0.10 * smoothstep(0.02, 0.35, mass);
+    float cover = smoothstep(0.04, 0.36, noisyMass);
+    return mix(baseUnder * edgeAO, grainCol, cover);
+  }
+
+  vec3 shadeVesselBody(vec3 p, vec3 N, vec3 V, vec3 L) {
+    float r = length(p.xz);
+    float ang = atan(p.z, p.x);
+
+    // Distinguish top flat chamfered rim deck (with engraved acoustic vernier ticks!)
+    bool isRimTop = (p.y > 0.045 && r > 0.99 && r < 1.185);
+    vec3 albedo = uRimColor;
+    float rough = uRimRough;
+    float metal = 0.82;
+
+    if (isRimTop) {
+      // Lathe-turned radial micro-brushing
+      float brush = 0.92 + 0.08 * sin(r * 460.0 + fbm(vec2(ang * 12.0, r * 80.0)) * 2.5);
+      albedo *= brush;
+
+      // Surgical precision engraved vernier scale: 120 fine ticks + 12 long hairline ticks + inlaid gold pins
+      float sector120 = (ang + 3.14159265) / (6.2831853 / 120.0);
+      float tickDist = abs(fract(sector120 + 0.5) - 0.5);
+      float sector12 = (ang + 3.14159265) / (6.2831853 / 12.0);
+      float majorDist = abs(fract(sector12 + 0.5) - 0.5);
+
+      float fineBand = smoothstep(1.044, 1.050, r) * smoothstep(1.078, 1.072, r);
+      float majorBand = smoothstep(1.036, 1.042, r) * smoothstep(1.104, 1.098, r);
+      float fineMark = smoothstep(0.085, 0.025, tickDist) * fineBand * 0.62;
+      float majorMark = smoothstep(0.018, 0.005, majorDist) * majorBand * 0.92;
+      float mark = max(fineMark, majorMark);
+
+      // 12 delicate inlaid 24k gold/silver compass pins on outer deck
+      float dotAng = (fract(sector12 + 0.5) - 0.5) * (6.2831853 / 12.0);
+      vec2 dotPos = vec2(r - 1.124, dotAng * r);
+      float dotMask = smoothstep(0.0095, 0.004, length(dotPos));
+
+      albedo = mix(albedo, albedo * 0.24, mark);
+      rough = mix(rough, 0.62, mark);
+      albedo = mix(albedo, uGrainColor * 1.15, dotMask);
+      rough = mix(rough, 0.14, dotMask);
+      metal = mix(metal, 0.96, dotMask);
+
+      // Mallet strike acoustic ring flash traveling along the lip!
+      if (uRimFlash > 0.005) {
+        float dAng = abs(atan(sin(ang - uRimAngle), cos(ang - uRimAngle)));
+        float glow = exp(-dAng * dAng * 3.8) * uRimFlash;
+        albedo += vec3(0.95, 0.72, 0.36) * glow * 0.7;
+      }
+
+      // Delicate inner lip patina darkening right at meniscus edge
+      float patina = smoothstep(1.028, 0.996, r);
+      albedo *= mix(1.0, 0.58, patina);
+    } else if (p.y < -0.05 && r < 0.98) {
+      // Inner glazed basin wall visible above shallow rim
+      albedo = uGlazeBase * 0.78;
+      rough = 0.22;
+      metal = 0.10;
+    } else {
+      // Outer sculpted body: smooth hand-turned bronze/stoneware curve with subtle patina
+      float band = 0.96 + 0.04 * sin(p.y * 120.0);
+      float wear = smoothstep(-0.18, 0.03, p.y);
+      albedo = mix(uRimColor * 0.34, uRimColor * 0.90, wear) * band;
+      albedo *= (0.86 + 0.22 * fbm(p.xz * 7.5 + p.y * 9.0));
+      rough = mix(0.42, uRimRough + 0.04, wear);
+      metal = mix(0.50, 0.78, wear);
+    }
+
+    float sh = softShadow(p + N * 0.008, L);
+    float ao = clamp(0.45 + 0.55 * smoothstep(TABLE_Y, -0.04, p.y), 0.35, 1.0);
+    vec3 H = normalize(L + V);
+    float NdotL = max(dot(N, L), 0.0);
+    float NdotH = max(dot(N, H), 0.0);
+    float NdotV = max(dot(N, V), 0.001);
+
+    vec3 F0 = mix(vec3(0.045), albedo, metal);
+    vec3 F = fresnelSchlickVec(max(dot(H, V), 0.0), F0);
+    float D = distributionGGX(NdotH, rough);
+    vec3 spec = F * D * 0.55 * sh * (0.35 + 0.65 * NdotL);
+    vec3 diff = albedo * (1.0 - metal * 0.85) * (0.14 + 0.86 * NdotL * sh);
+    vec3 env = sampleStudioEnv(reflect(-V, N)) * F * mix(0.28, 0.78, metal);
+    // Warm architectural fill bounce
+    vec3 bounce = albedo * vec3(0.16, 0.13, 0.10) * max(-N.y * 0.5 + 0.5, 0.0) * ao;
+
+    return (diff + spec + env) * ao + bounce;
+  }
+
+  vec3 shadeTable(vec3 p, vec3 V, vec3 L) {
+    float r = length(p.xz);
+    vec2 g = p.xz * 3.8;
+    float grain = fbm(g) * 0.6 + fbm(g * 4.1) * 0.4;
+    // Deep honed basalt/slate gallery plinth with organic mineral variation (no distracting diagonal seam)
+    vec3 albedo = uTableColor * (0.76 + 0.48 * grain);
+
+    vec3 N = normalize(vec3((fbm(g * 2.5 + 0.1) - fbm(g * 2.5)) * 0.08, 1.0, (fbm(g * 2.5 + vec2(0.0, 0.1)) - fbm(g * 2.5)) * 0.08));
+    float sh = softShadow(p + vec3(0.0, 0.01, 0.0), L);
+    // Tight realistic contact occlusion beneath bowl foot ring
+    float footAO = smoothstep(0.55, 1.18, r);
+    float ringAO = 1.0 - 0.65 * exp(-pow((r - 0.72) / 0.22, 2.0));
+    float underAO = smoothstep(0.68, 1.42, r);
+    float ao = mix(0.12, 1.0, underAO) * ringAO * (0.65 + 0.35 * footAO);
+
+    float NdotL = max(dot(N, L), 0.0);
+    vec3 H = normalize(L + V);
+    float spec = fresnelSchlick(max(dot(H, V), 0.0), 0.04) * distributionGGX(max(dot(N, H), 0.0), 0.38) * 0.28 * sh;
+    vec3 env = sampleStudioEnv(reflect(-V, N)) * 0.045 * ao;
+
+    // Subtle reflected acoustic brass glow halo onto stone plinth right outside rim
+    float halo = exp(-pow((r - 1.24) / 0.36, 2.0)) * (0.04 + 0.16 * uExcite + 0.10 * uRimFlash);
+    vec3 causticBounce = uCausticTint * halo * smoothstep(-0.3, 0.6, dot(normalize(p.xz + 1e-4), normalize(-L.xz)));
+
+    // Sculpted gallery spotlight falloff framing the glowing vessel in deep shadow
+    float spot = exp(-dot(p.xz - vec2(-0.35, -0.25), p.xz - vec2(-0.35, -0.25)) * 0.18);
+    float fade = exp(-r * r * 0.095);
+    vec3 col = albedo * (0.14 + 1.15 * NdotL * sh * (0.45 + 0.55 * spot)) * ao + spec * (0.5 + 0.5 * spot) + env + causticBounce;
+    return mix(vec3(0.018, 0.017, 0.015), col, fade);
+  }
+
+  vec3 shadeFluidSurface(vec3 ro, vec3 rd, float tPlane, vec3 L) {
+    // 4-step height-field parallax refinement onto exact 3D wave surface!
+    vec3 p = ro + rd * tPlane;
+    for (int i = 0; i < 4; i++) {
+      float wh = waveHeight(p.xz);
+      float diff = p.y - wh;
+      p += rd * (diff / max(-rd.y, 0.25)) * 0.85;
+    }
+
+    float r = length(p.xz);
+    float energy, cR, cG, cB;
+    vec3 N = waveNormal(p.xz, energy, cR, cG, cB);
+    vec3 V = -rd;
+    float NdotV = max(dot(N, V), 0.001);
+
+    // Specular reflection of architectural clerestory skylights
+    vec3 R = reflect(-V, N);
+    vec3 envRefl = sampleStudioEnv(R);
+    vec3 H = normalize(L + V);
+    float keySpec = distributionGGX(max(dot(N, H), 0.0), mix(0.048, 0.028, uIsMercury)) * 0.82;
+    vec3 reflCol = envRefl + vec3(2.5, 2.08, 1.54) * keySpec;
+
+    if (uIsMercury > 0.5) {
+      // Liquid Obsidian-Mercury: silky gunmetal mirror with razor-sharp clerestory ribbons & vivid cinnabar
+      vec3 F = fresnelSchlickVec(NdotV, vec3(0.68, 0.70, 0.75));
+      float rimShade = smoothstep(0.98, 0.62, r);
+      // Narrow high-contrast specular highlight ribbons across Bessel wave crests
+      vec3 reflMerc = sampleStudioEnv(R);
+      float ribbon = pow(max(dot(R, normalize(vec3(-0.62, 0.56, -0.46))), 0.0), 120.0) * 1.9
+                   + smoothstep(0.86, 0.96, dot(R, normalize(vec3(0.46, 0.74, 0.48)))) * 0.95;
+      vec3 darkMetal = vec3(0.036, 0.040, 0.048) + vec3(0.18, 0.20, 0.22) * clamp(1.0 - N.y, 0.0, 1.0) * 10.0;
+      vec3 baseMerc = (reflMerc * 0.20 + vec3(0.85, 0.88, 0.92) * ribbon * 0.36 + vec3(1.6, 1.48, 1.32) * keySpec * 0.26) * F
+                    + darkMetal * (0.48 + 0.52 * rimShade);
+      float wallAO = mix(0.28, 1.0, smoothstep(1.0, 0.84, r));
+      baseMerc *= wallAO;
+      return shadeGrainHeap(p.xz, baseMerc, L, V, 0.0);
+    }
+
+    // Dielectric translucent fluid (Celadon Water / Warm Honey Amber)
+    float F = fresnelSchlick(NdotV, 0.028 + 0.02 * (uIor - 1.33));
+    vec3 refrDir = refract(rd, N, 1.0 / uIor);
+    if (length(refrDir) < 0.01) refrDir = rd;
+
+    // Intersect refracted ray with gently concave carved bowl bottom
+    float floorY = -0.145 + 0.055 * min(r * r, 1.0);
+    float tDepth = clamp((floorY - p.y) / min(refrDir.y, -0.15), 0.05, 0.42);
+    vec3 hitFloor = p + refrDir * tDepth;
+    float fr = length(hitFloor.xz);
+
+    // Submerged glaze base with Song-dynasty celadon crackle + carved spiral flutes
+    float fAng = atan(hitFloor.z, hitFloor.x);
+    float spiral = 0.5 + 0.5 * sin(fr * 36.0 - fAng * 6.0);
+    float concentric = smoothstep(0.012, 0.002, abs(fract(fr * 4.0) - 0.5));
+    float crackle = max(crackleNetwork(hitFloor.xz, 9.5), crackleNetwork(hitFloor.xz + 3.1, 18.0) * 0.55);
+    vec3 floorCol = uGlazeBase * (0.86 + 0.14 * spiral);
+    // Faint inlaid concentric antique-gold kiln rings beneath the glaze
+    floorCol = mix(floorCol, uRimColor * 1.15, concentric * 0.24 * smoothstep(0.14, 0.24, fr));
+    floorCol = mix(floorCol, uGlazeCrackle, crackle * 0.62);
+
+    // Apply sharp chromatic Jacobian caustics dancing across the submerged stoneware floor!
+    vec3 caust = max(vec3(cR, cG, cB) - 0.82, vec3(0.0));
+    caust = pow(caust, vec3(1.22)) * uCausticTint;
+    float caustBoost = 0.78 + 0.65 * energy + 0.45 * uExcite;
+    floorCol += caust * caustBoost;
+
+    // Soft rim shadow cast inside the bowl
+    float rimSh = softShadow(hitFloor + vec3(0.0, 0.015, 0.0), L);
+    float wallAO = mix(0.42, 1.0, smoothstep(1.0, 0.78, r));
+    floorCol *= mix(0.46, 1.0, rimSh) * wallAO;
+
+    // Beer-Lambert optical absorption tinting deeper center richer jade / amber!
+    vec3 transmit = exp(-uFluidAbsorb * tDepth * 3.8);
+    vec3 waterBody = floorCol * transmit + uFluidColor * (1.0 - transmit) * (0.34 + 0.42 * rimSh);
+
+    // Combine refracted underwater view + Fresnel specular reflection
+    vec3 fluidCol = mix(waterBody, reflCol, clamp(F * 1.15, 0.04, 0.92));
+
+    // Composite physically heaped, self-shadowed gold/lapis dust dunes right onto fluid surface!
+    return shadeGrainHeap(p.xz, fluidCol, L, V, tDepth * 3.0);
+  }
+
+  void main() {
+    vec2 ndc = vUv * 2.0 - 1.0;
+    float aspect = uResolution.x / max(uResolution.y, 1.0);
+    vec3 rd = normalize(uCamFwd * uFocal + uCamRight * ndc.x * aspect + uCamUp * ndc.y);
+    vec3 ro = uCamPos;
+
+    vec3 L = normalize(vec3(-0.62, 0.64, -0.45));
+    vec3 V = -rd;
+
+    // Ambient dark museum void gradient
+    vec3 col = mix(vec3(0.028, 0.026, 0.023), vec3(0.056, 0.054, 0.052), smoothstep(-0.25, 0.65, rd.y));
+
+    // Raymarch solid vessel + infinite stone table
+    float t = 0.2;
+    float tHit = -1.0;
+    bool hitVessel = false;
+    for (int i = 0; i < 64; i++) {
+      vec3 p = ro + rd * t;
+      float dV = mapVessel(p);
+      float dT = p.y - TABLE_Y;
+      float d = min(dV, dT);
+      if (d < 0.0012) {
+        tHit = t;
+        hitVessel = (dV <= dT + 0.001);
+        break;
+      }
+      t += d * 0.88;
+      if (t > 12.0) break;
+    }
+
+    // Intersect nominal fluid plane y = 0.0
+    float tFluid = -1.0;
+    if (rd.y < -0.001) {
+      float tp = -ro.y / rd.y;
+      if (tp > 0.0) {
+        vec3 fp = ro + rd * tp;
+        if (length(fp.xz) < 1.005) {
+          tFluid = tp;
+        }
+      }
+    }
+
+    // Pick nearest visible surface (fluid inside lip sits cleanly in front of bowl floor)
+    if (tFluid > 0.0 && (tHit < 0.0 || tFluid < tHit + 0.005)) {
+      // Confirm the ray didn't clip the raised bronze rim lip first
+      vec3 testHit = ro + rd * tFluid;
+      if (tHit > 0.0 && hitVessel && (ro + rd * tHit).y > 0.02) {
+        vec3 pv = ro + rd * tHit;
+        col = shadeVesselBody(pv, calcVesselNormal(pv), V, L);
+      } else {
+        col = shadeFluidSurface(ro, rd, tFluid, L);
+      }
+    } else if (tHit > 0.0) {
+      vec3 p = ro + rd * tHit;
+      if (hitVessel) {
+        col = shadeVesselBody(p, calcVesselNormal(p), V, L);
+      } else {
+        col = shadeTable(p, V, L);
+      }
+    }
+
+    // Subtle atmospheric haze rising softly off fiercely vibrating center
+    float centerGlow = exp(-dot(ndc, ndc) * 3.1) * (0.018 + 0.055 * uExcite);
+    col += uCausticTint * centerGlow * smoothstep(0.0, 0.35, -rd.y + 0.18);
+
+    // ACES Filmic Tone Mapping (Narkowicz)
+    col = clamp((col * (2.51 * col + 0.03)) / (col * (2.43 * col + 0.59) + 0.14), 0.0, 1.0);
+
+    // Gamma 2.2
+    col = pow(col, vec3(1.0 / 2.2));
+
+    // Restrained optical edge vignette
+    float vig = 1.0 - smoothstep(0.55, 1.55, length(ndc * vec2(0.88, 1.05)));
+    col *= mix(0.68, 1.0, vig);
+
+    // Fine silver-halide animated film grain (eliminates 8-bit shadow banding)
+    float grain = (hash12(gl_FragCoord.xy + fract(uTime * 11.7) * 193.0) - 0.5) * 0.018;
+    col = clamp(col + grain, 0.0, 1.0);
+
+    fragColor = vec4(col, 1.0);
+  }`;
+
+  // ---------------------------------------------------------------------------
+  // 6. Compile Programs & Allocate GPU Buffers
+  // ---------------------------------------------------------------------------
+  let waveProg, partProg, densProg, renderProg, airProg;
+  try {
+    waveProg = createProgram(FULLSCREEN_VS, WAVE_FS, 'wave');
+    partProg = createProgram(FULLSCREEN_VS, PARTICLE_FS, 'particle');
+    densProg = createProgram(DENSITY_VS, DENSITY_FS, 'density');
+    renderProg = createProgram(FULLSCREEN_VS, RENDER_FS, 'render');
+    airProg = createProgram(AIR_VS, AIR_FS, 'air');
+  } catch (err) {
+    showFallback(err.message);
+    return;
+  }
+
+  const WAVE_SIZE = 256;
+  const PART_GRID = 256; // 256 * 256 = 65,536 real GPU particles!
+  const PART_COUNT = PART_GRID * PART_GRID;
+  const DENS_SIZE = 512;
+
+  const besselTex = createTex(
+    BESSEL_SAMPLES, BESSEL_M_MAX + 1,
+    gl.R32F, gl.RED, gl.FLOAT, BESSEL.table, gl.CLAMP_TO_EDGE
+  );
+
+  // Wave ping-pong textures
+  const waveTex = [
+    createTex(WAVE_SIZE, WAVE_SIZE, simInternalFormat, gl.RGBA, simType, null),
+    createTex(WAVE_SIZE, WAVE_SIZE, simInternalFormat, gl.RGBA, simType, null)
+  ];
+  const waveFbo = [createFBO([waveTex[0]], 'wave0'), createFBO([waveTex[1]], 'wave1')];
+
+  // Particle ping-pong textures (MRT: pos + vel)
+  function buildParticleSeedData(m, nIdx) {
+    const k = BESSEL.roots[m][nIdx];
+    const posData = new Float32Array(PART_COUNT * 4);
+    const velData = new Float32Array(PART_COUNT * 4);
+    let idx = 0;
+    for (let i = 0; i < PART_COUNT; i++) {
+      // Seed organic distribution biased lightly toward the initial eigenmode's nodal lines
+      // so Frame 0 wakes immediately in full jewel-like Chladni resonance!
+      let x = 0, y = 0;
+      if (i % 5 !== 0) {
+        // Rejection-biased sampling toward low |J_m(k r) cos(m theta)|
+        let bestX = 0, bestY = 0, bestE = 10;
+        for (let t = 0; t < 4; t++) {
+          const ang = Math.random() * Math.PI * 2;
+          const rad = Math.sqrt(Math.random()) * 0.94;
+          const tx = Math.cos(ang) * rad;
+          const ty = Math.sin(ang) * rad;
+          const e = Math.abs(sampleBesselJS(m, k * rad) * (m === 0 ? 1 : Math.cos(m * ang)));
+          if (e < bestE) {
+            bestE = e;
+            bestX = tx;
+            bestY = ty;
+          }
+        }
+        x = bestX;
+        y = bestY;
+      } else {
+        const ang = Math.random() * Math.PI * 2;
+        const rad = Math.sqrt(Math.random()) * 0.94;
+        x = Math.cos(ang) * rad;
+        y = Math.sin(ang) * rad;
+      }
+      posData[idx] = x;
+      posData[idx + 1] = y;
+      posData[idx + 2] = 0.0;
+      posData[idx + 3] = 0.92;
+      velData[idx] = 0.0;
+      velData[idx + 1] = 0.0;
+      velData[idx + 2] = Math.random();
+      velData[idx + 3] = Math.random();
+      idx += 4;
+    }
+    return { posData, velData };
+  }
+
+  let initialMode = { m: 3, n: 1 }; // (3, 2) 6-petaled rosette with concentric nodal ring!
+  const seedInit = buildParticleSeedData(initialMode.m, initialMode.n);
+
+  function createParticleTex(floatData) {
+    if (extFloat) {
+      return createTex(PART_GRID, PART_GRID, gl.RGBA32F, gl.RGBA, gl.FLOAT, floatData);
+    }
+    // Half-float fallback: upload null then seed inside a shader or convert? Let's keep a clean Float32->Float16 encoder.
+    const hData = new Uint16Array(floatData.length);
+    for (let i = 0; i < floatData.length; i++) hData[i] = floatToHalf(floatData[i]);
+    return createTex(PART_GRID, PART_GRID, gl.RGBA16F, gl.RGBA, gl.HALF_FLOAT, hData);
+  }
+
+  function floatToHalf(val) {
+    const f32 = new Float32Array(1);
+    const i32 = new Int32Array(f32.buffer);
+    f32[0] = val;
+    const x = i32[0];
+    let bits = (x >> 16) & 0x8000;
+    let m = (x >> 12) & 0x07ff;
+    const e = (x >> 23) & 0xff;
+    if (e < 103) return bits;
+    if (e > 142) return bits | 0x7bff;
+    if (e < 113) {
+      m |= 0x0800;
+      bits |= (m >> (114 - e)) + ((m >> (113 - e)) & 1);
+      return bits;
+    }
+    bits |= ((e - 112) << 10) | (m >> 1);
+    bits += m & 1;
+    return bits;
+  }
+
+  const posTex = [createParticleTex(seedInit.posData), createParticleTex(seedInit.posData)];
+  const velTex = [createParticleTex(seedInit.velData), createParticleTex(seedInit.velData)];
+  const partFbo = [
+    createFBO([posTex[0], velTex[0]], 'part0'),
+    createFBO([posTex[1], velTex[1]], 'part1')
+  ];
+
+  // Density heap field FBO (RGBA16F for hardware additive splatting)
+  const densTex = createTex(DENS_SIZE, DENS_SIZE, densityInternalFormat, gl.RGBA, densityType, null);
+  const densFbo = createFBO([densTex], 'density');
+
+  const emptyVao = gl.createVertexArray();
+  gl.bindVertexArray(emptyVao);
+
+  // Cache uniform locations once
+  function getUniforms(prog, names) {
+    const map = {};
+    for (const n of names) map[n] = gl.getUniformLocation(prog, n);
+    return map;
+  }
+
+  const uWave = getUniforms(waveProg, [
+    'uWave', 'uBessel', 'uRes', 'uTime', 'uDt',
+    'uM0', 'uK0', 'uM1', 'uK1', 'uModeBlend',
+    'uExcite', 'uPointer', 'uPointerVel', 'uStrike', 'uBow'
+  ]);
+  const uPart = getUniforms(partProg, [
+    'uPos', 'uVel', 'uWave', 'uDensity', 'uBessel',
+    'uWaveRes', 'uDensityRes', 'uTime', 'uDt',
+    'uM0', 'uK0', 'uM1', 'uK1', 'uModeBlend',
+    'uExcite', 'uScatter', 'uBow', 'uPointer', 'uPointerVel', 'uStrike'
+  ]);
+  const uDens = getUniforms(densProg, ['uPos', 'uVel', 'uGrid']);
+  const uAir = getUniforms(airProg, [
+    'uPos', 'uVel', 'uWave', 'uWaveRes', 'uGrid', 'uStride',
+    'uCamPos', 'uCamFwd', 'uCamRight', 'uCamUp', 'uFocal', 'uAspect', 'uViewport', 'uTime', 'uAirColor'
+  ]);
+  const uRender = getUniforms(renderProg, [
+    'uWave', 'uDensity', 'uWaveRes', 'uDensityRes', 'uResolution', 'uTime',
+    'uExcite', 'uRimFlash', 'uRimAngle',
+    'uCamPos', 'uCamFwd', 'uCamRight', 'uCamUp', 'uFocal',
+    'uFluidColor', 'uFluidAbsorb', 'uIor', 'uIsMercury',
+    'uGrainColor', 'uGrainDark', 'uGrainMetal',
+    'uRimColor', 'uRimRough', 'uGlazeBase', 'uGlazeCrackle',
+    'uTableColor', 'uCausticTint'
+  ]);
+
+  // ---------------------------------------------------------------------------
+  // 7. Interactive State & Camera Basis
+  // ---------------------------------------------------------------------------
+  const audio = new ModalAudioEngine();
+  const state = {
+    matIdx: 0,
+    prevM: initialMode.m,
+    prevN: initialMode.n,
+    m: initialMode.m,
+    n: initialMode.n,
+    modeBlend: 1.0,
+    time: 0.0,
+    excite: 0.14,
+    scatterPulse: 0.0,
+    bow: false,
+    rimFlash: 0.0,
+    rimAngle: -0.7,
+    strikePending: false,
+    strikePos: [0.92, 0.25],
+    strikeStrength: 0.0,
+    waveIdx: 0,
+    partIdx: 0,
+    // Camera
+    yaw: 0.42,
+    pitch: 0.72,
+    dist: 3.30,
+    targetYaw: 0.42,
+    targetPitch: 0.72,
+    targetDist: 3.30,
+    // Pointer
+    pointerMode: null, // 'stir' | 'orbit' | null
+    pointerPos: [0, 0],
+    pointerPrev: [0, 0],
+    pointerVel: [0, 0],
+    pointerStrength: 0,
+    lastPointerX: 0,
+    lastPointerY: 0,
+    hasInteracted: false,
+    fpsSmooth: 60
+  };
+
+  function getCameraBasis() {
+    const breatheYaw = Math.sin(state.time * 0.18) * 0.045;
+    const breathePitch = Math.sin(state.time * 0.13 + 0.8) * 0.014;
+    const yaw = state.yaw + breatheYaw;
+    const pitch = Math.max(0.28, Math.min(1.42, state.pitch + breathePitch));
+    const dist = state.dist;
+    const target = [0, -0.05, 0];
+
+    const cp = Math.cos(pitch);
+    const sp = Math.sin(pitch);
+    const sy = Math.sin(yaw);
+    const cy = Math.cos(yaw);
+
+    const ro = [
+      target[0] + dist * cp * sy,
+      target[1] + dist * sp,
+      target[2] + dist * cp * cy
+    ];
+    let fx = target[0] - ro[0];
+    let fy = target[1] - ro[1];
+    let fz = target[2] - ro[2];
+    const fl = Math.hypot(fx, fy, fz);
+    fx /= fl; fy /= fl; fz /= fl;
+
+    // right = normalize(cross(fwd, up=(0,1,0))) = normalize((-fz, 0, fx))
+    let rx = -fz, ry = 0, rz = fx;
+    const rl = Math.hypot(rx, rz);
+    rx /= rl; rz /= rl;
+
+    // up = cross(right, fwd)
+    const ux = ry * fz - rz * fy;
+    const uy = rz * fx - rx * fz;
+    const uz = rx * fy - ry * fx;
+
+    return {
+      ro,
+      fwd: [fx, fy, fz],
+      right: [rx, ry, rz],
+      up: [ux, uy, uz],
+      focal: 1.88
+    };
+  }
+
+  function screenToBasin(clientX, clientY) {
+    const rect = canvas.getBoundingClientRect();
+    const ndcX = ((clientX - rect.left) / rect.width) * 2 - 1;
+    const ndcY = 1 - ((clientY - rect.top) / rect.height) * 2;
+    const aspect = rect.width / Math.max(rect.height, 1);
+    const cam = getCameraBasis();
+    const rdx = cam.fwd[0] * cam.focal + cam.right[0] * ndcX * aspect + cam.up[0] * ndcY;
+    const rdy = cam.fwd[1] * cam.focal + cam.right[1] * ndcX * aspect + cam.up[1] * ndcY;
+    const rdz = cam.fwd[2] * cam.focal + cam.right[2] * ndcX * aspect + cam.up[2] * ndcY;
+    const len = Math.hypot(rdx, rdy, rdz);
+    const dy = rdy / len;
+    if (dy >= -0.01) return null;
+    const t = -cam.ro[1] / dy;
+    if (t <= 0) return null;
+    const hx = cam.ro[0] + (rdx / len) * t;
+    const hz = cam.ro[2] + (rdz / len) * t;
+    return [hx, hz, Math.hypot(hx, hz)];
+  }
+
+  // ---------------------------------------------------------------------------
+  // 8. Actions & Simulation Stepper
+  // ---------------------------------------------------------------------------
+  const modeReadout = document.getElementById('rv-mode-readout');
+  const physReadout = document.getElementById('rv-phys-readout');
+  const matLabel = document.getElementById('rv-mat-label');
+  const hintEl = document.getElementById('rv-hint');
+  const soundBtn = document.getElementById('rv-sound');
+  const bowBtn = document.getElementById('rv-bow');
+  const previewCanvas = document.getElementById('rv-preview');
+  const previewCtx = previewCanvas.getContext('2d');
+
+  function updateReadouts() {
+    const root = BESSEL.roots[state.m][state.n];
+    const hz = modeFrequency(state.m, state.n);
+    modeReadout.textContent = `MODE (${state.m}, ${state.n + 1}) · j′ = ${root.toFixed(3)}`;
+    physReadout.textContent = `${hz.toFixed(1)} Hz · 65,536 GRAINS · ${Math.round(state.fpsSmooth)} FPS`;
+    matLabel.textContent = MATERIALS[state.matIdx].name;
+  }
+
+  function drawModePreview(m, nIdx) {
+    const w = previewCanvas.width;
+    const h = previewCanvas.height;
+    const img = previewCtx.createImageData(w, h);
+    const d = img.data;
+    const k = BESSEL.roots[m][nIdx];
+    const cx = w * 0.5, cy = h * 0.5, R = w * 0.44;
+    for (let y = 0; y < h; y++) {
+      for (let x = 0; x < w; x++) {
+        const dx = (x - cx) / R;
+        const dy = (y - cy) / R;
+        const r = Math.hypot(dx, dy);
+        const i = (y * w + x) * 4;
+        if (r > 1.0) {
+          d[i] = 16; d[i + 1] = 14; d[i + 2] = 11; d[i + 3] = 255;
+          continue;
+        }
+        const ang = Math.atan2(dy, dx);
+        const val = Math.abs(sampleBesselJS(m, k * r) * (m === 0 ? 1 : Math.cos(m * ang)));
+        const node = Math.exp(-val * 14.0);
+        const rim = r > 0.94 ? 0.32 : 0.0;
+        const lum = Math.min(1, node * 0.95 + rim);
+        d[i] = 20 + lum * 224;
+        d[i + 1] = 22 + lum * 176;
+        d[i + 2] = 18 + lum * 88;
+        d[i + 3] = 255;
+      }
+    }
+    previewCtx.putImageData(img, 0, 0);
+  }
+
+  function setMode(m, nIdx, triggerStrike = true) {
+    state.prevM = state.m;
+    state.prevN = state.n;
+    state.m = m;
+    state.n = nIdx;
+    state.modeBlend = 0.0;
+    state.excite = Math.max(state.excite, 0.88);
+    // Gentle acoustic liberation kick dissolves old nodal clusters so every new eigenmode crystallizes cleanly
+    state.scatterPulse = Math.max(state.scatterPulse, 0.24);
+    audio.updateBowFrequencies(m, nIdx);
+    document.querySelectorAll('.rv-node').forEach(el => {
+      el.classList.toggle('active', Number(el.dataset.m) === m && Number(el.dataset.n) === nIdx);
+    });
+    drawModePreview(m, nIdx);
+    updateReadouts();
+    if (triggerStrike) strikeVessel(Math.random() * Math.PI * 2, 0.78);
+  }
+
+  function strikeVessel(angle = -0.65, strength = 1.0) {
+    state.strikePending = true;
+    state.strikePos = [Math.cos(angle) * 0.90, Math.sin(angle) * 0.90];
+    state.strikeStrength = strength;
+    state.rimFlash = Math.min(1.0, strength);
+    state.rimAngle = angle;
+    state.excite = Math.min(1.2, Math.max(state.excite, 0.95 * strength));
+    audio.strike(state.m, state.n, strength);
+  }
+
+  function setMaterial(idx) {
+    state.matIdx = idx;
+    document.querySelectorAll('#rv-materials .rv-btn').forEach(b => {
+      b.classList.toggle('active', Number(b.dataset.mat) === idx);
+    });
+    updateReadouts();
+  }
+
+  function markInteracted() {
+    if (!state.hasInteracted) {
+      state.hasInteracted = true;
+      hintEl.classList.add('rv-hidden');
+    }
+  }
+
+  // Build 7×4 eigenmode lattice UI
+  const latticeEl = document.getElementById('rv-lattice');
+  for (let nIdx = 0; nIdx < 4; nIdx++) {
+    for (let m = 0; m <= 6; m++) {
+      const btn = document.createElement('button');
+      btn.className = 'rv-node' + (m === state.m && nIdx === state.n ? ' active' : '');
+      btn.dataset.m = String(m);
+      btn.dataset.n = String(nIdx);
+      const r = BESSEL.roots[m][nIdx];
+      btn.title = `MODE (${m}, ${nIdx + 1}) · j′=${r.toFixed(3)} · ${modeFrequency(m, nIdx).toFixed(1)} Hz`;
+      btn.setAttribute('aria-label', btn.title);
+      btn.addEventListener('pointerenter', () => drawModePreview(m, nIdx));
+      btn.addEventListener('pointerleave', () => drawModePreview(state.m, state.n));
+      btn.addEventListener('click', () => {
+        markInteracted();
+        setMode(m, nIdx, true);
+      });
+      latticeEl.appendChild(btn);
+    }
+  }
+  drawModePreview(state.m, state.n);
+
+  document.querySelectorAll('#rv-materials .rv-btn').forEach(btn => {
+    btn.addEventListener('click', () => {
+      markInteracted();
+      setMaterial(Number(btn.dataset.mat));
+    });
+  });
+
+  document.getElementById('rv-strike').addEventListener('click', () => {
+    markInteracted();
+    strikeVessel(Math.random() * Math.PI * 2, 1.0);
+  });
+
+  bowBtn.addEventListener('click', () => {
+    markInteracted();
+    state.bow = !state.bow;
+    bowBtn.classList.toggle('active', state.bow);
+    if (state.bow && !audio.enabled) {
+      audio.setEnabled(true);
+      soundBtn.classList.add('active');
+      soundBtn.textContent = '声 On';
+    }
+    audio.setBow(state.bow);
+  });
+
+  document.getElementById('rv-scatter').addEventListener('click', () => {
+    markInteracted();
+    state.scatterPulse = 1.0;
+    state.excite = 1.0;
+    audio.strike(state.m, state.n, 0.55);
+  });
+
+  soundBtn.addEventListener('click', () => {
+    markInteracted();
+    const next = !audio.enabled;
+    audio.setEnabled(next);
+    soundBtn.classList.toggle('active', next);
+    soundBtn.textContent = next ? '声 On' : '声 Mute';
+    if (next) audio.strike(state.m, state.n, 0.8);
+  });
+
+  document.getElementById('rv-reset').addEventListener('click', () => {
+    state.targetYaw = 0.42;
+    state.targetPitch = 0.72;
+    state.targetDist = 3.30;
+  });
+
+  // Pointer interactions (stir fluid / strike rim / orbit camera)
+  stage.addEventListener('pointerdown', (e) => {
+    markInteracted();
+    stage.setPointerCapture(e.pointerId);
+    state.lastPointerX = e.clientX;
+    state.lastPointerY = e.clientY;
+    const hit = screenToBasin(e.clientX, e.clientY);
+    if (hit && hit[2] < 0.99 && !e.shiftKey) {
+      state.pointerMode = 'stir';
+      state.pointerPos = [hit[0], hit[1]];
+      state.pointerPrev = [hit[0], hit[1]];
+      state.pointerVel = [0, 0];
+      state.pointerStrength = 1.0;
+      stage.classList.add('rv-stirring');
+    } else if (hit && hit[2] >= 0.99 && hit[2] < 1.24 && !e.shiftKey) {
+      const ang = Math.atan2(hit[1], hit[0]);
+      strikeVessel(ang, 1.05);
+      state.pointerMode = null;
+    } else {
+      state.pointerMode = 'orbit';
+      stage.classList.add('rv-orbiting');
+    }
+  });
+
+  stage.addEventListener('pointermove', (e) => {
+    if (state.pointerMode === 'stir') {
+      const hit = screenToBasin(e.clientX, e.clientY);
+      if (hit) {
+        const vx = (hit[0] - state.pointerPos[0]);
+        const vy = (hit[1] - state.pointerPos[1]);
+        state.pointerPrev = state.pointerPos.slice();
+        state.pointerPos = [hit[0], hit[1]];
+        state.pointerVel = [vx, vy];
+        state.pointerStrength = 1.0;
+      }
+      return;
+    }
+    if (state.pointerMode === 'orbit') {
+      const dx = e.clientX - state.lastPointerX;
+      const dy = e.clientY - state.lastPointerY;
+      state.lastPointerX = e.clientX;
+      state.lastPointerY = e.clientY;
+      state.targetYaw -= dx * 0.0068;
+      state.targetPitch = Math.max(0.32, Math.min(1.42, state.targetPitch + dy * 0.0058));
+      return;
+    }
+    const hover = screenToBasin(e.clientX, e.clientY);
+    stage.classList.toggle('rv-stirring', Boolean(hover && hover[2] < 0.99));
+    stage.classList.toggle('rv-rim', Boolean(hover && hover[2] >= 0.99 && hover[2] < 1.24));
+  });
+
+  function endPointer(e) {
+    state.pointerMode = null;
+    state.pointerStrength = 0.0;
+    state.pointerVel = [0, 0];
+    stage.classList.remove('rv-stirring', 'rv-orbiting');
+    try { stage.releasePointerCapture(e.pointerId); } catch (_) {}
+  }
+  stage.addEventListener('pointerup', endPointer);
+  stage.addEventListener('pointercancel', endPointer);
+
+  window.addEventListener('keydown', (e) => {
+    if (e.target && (e.target.tagName === 'INPUT' || e.target.tagName === 'TEXTAREA')) return;
+    if (e.code === 'Space') {
+      e.preventDefault();
+      markInteracted();
+      strikeVessel(Math.random() * Math.PI * 2, 1.0);
+    } else if (e.key === '1' || e.key === '2' || e.key === '3') {
+      setMaterial(Number(e.key) - 1);
+    } else if (e.key === 'r' || e.key === 'R') {
+      state.scatterPulse = 1.0;
+      state.excite = 1.0;
+    } else if (e.key === 'm' || e.key === 'M') {
+      soundBtn.click();
+    } else if (e.key === 'ArrowRight') {
+      setMode((state.m + 1) % 7, state.n, true);
+    } else if (e.key === 'ArrowLeft') {
+      setMode((state.m + 6) % 7, state.n, true);
+    } else if (e.key === 'ArrowUp') {
+      setMode(state.m, (state.n + 3) % 4, true);
+    } else if (e.key === 'ArrowDown') {
+      setMode(state.m, (state.n + 1) % 4, true);
+    }
+  });
+
+  // ---------------------------------------------------------------------------
+  // 9. GPU Pipeline Passes
+  // ---------------------------------------------------------------------------
+  function stepSimulation(dt) {
+    const k0 = BESSEL.roots[state.prevM][state.prevN];
+    const k1 = BESSEL.roots[state.m][state.n];
+
+    // Wave PDE: 2 symplectic substeps for crisp reflections off bronze rim
+    gl.useProgram(waveProg);
+    gl.bindVertexArray(emptyVao);
+    gl.viewport(0, 0, WAVE_SIZE, WAVE_SIZE);
+    gl.disable(gl.BLEND);
+
+    for (let s = 0; s < 2; s++) {
+      const readIdx = state.waveIdx;
+      const writeIdx = 1 - readIdx;
+      gl.bindFramebuffer(gl.FRAMEBUFFER, waveFbo[writeIdx]);
+
+      gl.activeTexture(gl.TEXTURE0);
+      gl.bindTexture(gl.TEXTURE_2D, waveTex[readIdx]);
+      gl.uniform1i(uWave.uWave, 0);
+
+      gl.activeTexture(gl.TEXTURE1);
+      gl.bindTexture(gl.TEXTURE_2D, besselTex);
+      gl.uniform1i(uWave.uBessel, 1);
+
+      gl.uniform2f(uWave.uRes, WAVE_SIZE, WAVE_SIZE);
+      gl.uniform1f(uWave.uTime, state.time + s * dt * 0.5);
+      gl.uniform1f(uWave.uDt, dt * 15.0);
+      gl.uniform1i(uWave.uM0, state.prevM);
+      gl.uniform1f(uWave.uK0, k0);
+      gl.uniform1i(uWave.uM1, state.m);
+      gl.uniform1f(uWave.uK1, k1);
+      gl.uniform1f(uWave.uModeBlend, state.modeBlend);
+      gl.uniform1f(uWave.uExcite, state.excite);
+      gl.uniform4f(uWave.uPointer, state.pointerPos[0], state.pointerPos[1], state.pointerStrength, 0.09);
+      gl.uniform4f(uWave.uPointerVel, state.pointerVel[0], state.pointerVel[1], 0, 0);
+      gl.uniform4f(uWave.uStrike, state.strikePos[0], state.strikePos[1], state.strikeStrength, (state.strikePending && s === 0) ? 1.0 : 0.0);
+      gl.uniform1f(uWave.uBow, state.bow ? 1.0 : 0.0);
+
+      gl.drawArrays(gl.TRIANGLES, 0, 3);
+      state.waveIdx = writeIdx;
+    }
+
+    // Particle Physics Ping-Pong (65,536 grains driven by Bessel radiation potential + wave + pile repose)
+    const pRead = state.partIdx;
+    const pWrite = 1 - pRead;
+    gl.useProgram(partProg);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, partFbo[pWrite]);
+    gl.viewport(0, 0, PART_GRID, PART_GRID);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, posTex[pRead]);
+    gl.uniform1i(uPart.uPos, 0);
+
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, velTex[pRead]);
+    gl.uniform1i(uPart.uVel, 1);
+
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, waveTex[state.waveIdx]);
+    gl.uniform1i(uPart.uWave, 2);
+
+    gl.activeTexture(gl.TEXTURE3);
+    gl.bindTexture(gl.TEXTURE_2D, densTex);
+    gl.uniform1i(uPart.uDensity, 3);
+
+    gl.activeTexture(gl.TEXTURE4);
+    gl.bindTexture(gl.TEXTURE_2D, besselTex);
+    gl.uniform1i(uPart.uBessel, 4);
+
+    gl.uniform2f(uPart.uWaveRes, WAVE_SIZE, WAVE_SIZE);
+    gl.uniform2f(uPart.uDensityRes, DENS_SIZE, DENS_SIZE);
+    gl.uniform1f(uPart.uTime, state.time);
+    gl.uniform1f(uPart.uDt, dt);
+    gl.uniform1i(uPart.uM0, state.prevM);
+    gl.uniform1f(uPart.uK0, k0);
+    gl.uniform1i(uPart.uM1, state.m);
+    gl.uniform1f(uPart.uK1, k1);
+    gl.uniform1f(uPart.uModeBlend, state.modeBlend);
+    gl.uniform1f(uPart.uExcite, state.excite);
+    gl.uniform1f(uPart.uScatter, state.scatterPulse);
+    gl.uniform1f(uPart.uBow, state.bow ? 1.0 : 0.0);
+    gl.uniform4f(uPart.uPointer, state.pointerPos[0], state.pointerPos[1], state.pointerStrength, 0.09);
+    gl.uniform4f(uPart.uPointerVel, state.pointerVel[0], state.pointerVel[1], 0, 0);
+    gl.uniform4f(uPart.uStrike, state.strikePos[0], state.strikePos[1], state.strikeStrength, state.strikePending ? 1.0 : 0.0);
+
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+    state.partIdx = pWrite;
+    state.strikePending = false;
+    state.scatterPulse = 0.0;
+
+    // Accumulate settled dust density field (512×512 additive splat)
+    gl.useProgram(densProg);
+    gl.bindFramebuffer(gl.FRAMEBUFFER, densFbo);
+    gl.viewport(0, 0, DENS_SIZE, DENS_SIZE);
+    gl.clearColor(0, 0, 0, 0);
+    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, posTex[state.partIdx]);
+    gl.uniform1i(uDens.uPos, 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, velTex[state.partIdx]);
+    gl.uniform1i(uDens.uVel, 1);
+    gl.uniform1i(uDens.uGrid, PART_GRID);
+
+    gl.drawArrays(gl.POINTS, 0, PART_COUNT);
+    gl.disable(gl.BLEND);
+  }
+
+  function resize() {
+    const rect = stage.getBoundingClientRect();
+    const dpr = Math.min(window.devicePixelRatio || 1, 2.0);
+    const w = Math.max(320, Math.round(rect.width * dpr));
+    const h = Math.max(240, Math.round(rect.height * dpr));
+    if (canvas.width !== w || canvas.height !== h) {
+      canvas.width = w;
+      canvas.height = h;
+    }
+  }
+
+  function renderFrame() {
+    resize();
+    const mat = MATERIALS[state.matIdx];
+    const cam = getCameraBasis();
+
+    gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+    gl.viewport(0, 0, canvas.width, canvas.height);
+    gl.disable(gl.BLEND);
+
+    gl.useProgram(renderProg);
+    gl.bindVertexArray(emptyVao);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, waveTex[state.waveIdx]);
+    gl.uniform1i(uRender.uWave, 0);
+
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, densTex);
+    gl.uniform1i(uRender.uDensity, 1);
+
+    gl.uniform2f(uRender.uWaveRes, WAVE_SIZE, WAVE_SIZE);
+    gl.uniform2f(uRender.uDensityRes, DENS_SIZE, DENS_SIZE);
+    gl.uniform2f(uRender.uResolution, canvas.width, canvas.height);
+    gl.uniform1f(uRender.uTime, state.time);
+    gl.uniform1f(uRender.uExcite, state.excite);
+    gl.uniform1f(uRender.uRimFlash, state.rimFlash);
+    gl.uniform1f(uRender.uRimAngle, state.rimAngle);
+
+    gl.uniform3fv(uRender.uCamPos, cam.ro);
+    gl.uniform3fv(uRender.uCamFwd, cam.fwd);
+    gl.uniform3fv(uRender.uCamRight, cam.right);
+    gl.uniform3fv(uRender.uCamUp, cam.up);
+    gl.uniform1f(uRender.uFocal, cam.focal);
+
+    gl.uniform3fv(uRender.uFluidColor, mat.fluidColor);
+    gl.uniform3fv(uRender.uFluidAbsorb, mat.fluidAbsorb);
+    gl.uniform1f(uRender.uIor, mat.ior);
+    gl.uniform1f(uRender.uIsMercury, mat.isMercury);
+    gl.uniform3fv(uRender.uGrainColor, mat.grainColor);
+    gl.uniform3fv(uRender.uGrainDark, mat.grainDark);
+    gl.uniform1f(uRender.uGrainMetal, mat.grainMetal);
+    gl.uniform3fv(uRender.uRimColor, mat.rimColor);
+    gl.uniform1f(uRender.uRimRough, mat.rimRough);
+    gl.uniform3fv(uRender.uGlazeBase, mat.glazeBase);
+    gl.uniform3fv(uRender.uGlazeCrackle, mat.glazeCrackle);
+    gl.uniform3fv(uRender.uTableColor, mat.tableColor);
+    gl.uniform3fv(uRender.uCausticTint, mat.causticTint);
+
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+
+    // Pass 5: Lofted 3D airborne gold/cinnabar/lapis motes flying above the wave surface
+    gl.useProgram(airProg);
+    gl.enable(gl.BLEND);
+    gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA);
+
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindTexture(gl.TEXTURE_2D, posTex[state.partIdx]);
+    gl.uniform1i(uAir.uPos, 0);
+    gl.activeTexture(gl.TEXTURE1);
+    gl.bindTexture(gl.TEXTURE_2D, velTex[state.partIdx]);
+    gl.uniform1i(uAir.uVel, 1);
+    gl.activeTexture(gl.TEXTURE2);
+    gl.bindTexture(gl.TEXTURE_2D, waveTex[state.waveIdx]);
+    gl.uniform1i(uAir.uWave, 2);
+    gl.uniform2f(uAir.uWaveRes, WAVE_SIZE, WAVE_SIZE);
+    gl.uniform1i(uAir.uGrid, PART_GRID);
+    gl.uniform1i(uAir.uStride, 8); // 8,192 potential lofted foreground grains
+
+    gl.uniform3fv(uAir.uCamPos, cam.ro);
+    gl.uniform3fv(uAir.uCamFwd, cam.fwd);
+    gl.uniform3fv(uAir.uCamRight, cam.right);
+    gl.uniform3fv(uAir.uCamUp, cam.up);
+    gl.uniform1f(uAir.uFocal, cam.focal);
+    gl.uniform1f(uAir.uAspect, canvas.width / Math.max(canvas.height, 1));
+    gl.uniform2f(uAir.uViewport, canvas.width, canvas.height);
+    gl.uniform1f(uAir.uTime, state.time);
+    gl.uniform3fv(uAir.uAirColor, mat.airGrain);
+
+    gl.drawArrays(gl.POINTS, 0, PART_COUNT / 8);
+    gl.disable(gl.BLEND);
+  }
+
+  // Warm-up 52 physical frames so Frame 0 opens in crisp living Chladni equilibrium!
+  state.excite = 0.25;
+  for (let i = 0; i < 52; i++) {
+    state.time += 0.018;
+    stepSimulation(0.018);
+  }
+  state.excite = 0.16;
+  // Seed one gentle traveling ripple across the celadon basin on Frame 0 for instant alive caustics!
+  state.strikePending = true;
+  state.strikePos = [0.78, -0.35];
+  state.strikeStrength = 0.42;
+  for (let i = 0; i < 6; i++) {
+    state.time += 0.016;
+    stepSimulation(0.016);
+  }
+
+  // ---------------------------------------------------------------------------
+  // 10. Main Loop
+  // ---------------------------------------------------------------------------
+  let lastT = performance.now();
+  let hudTimer = 0;
+  let ambientPulseTimer = 8.5;
+
+  function tick(now) {
+    const rawDt = Math.min(0.05, Math.max(0.001, (now - lastT) * 0.001));
+    lastT = now;
+
+    // Smooth camera spring
+    const camEase = 1 - Math.exp(-rawDt * 8.0);
+    state.yaw += (state.targetYaw - state.yaw) * camEase;
+    state.pitch += (state.targetPitch - state.pitch) * camEase;
+    state.dist += (state.targetDist - state.dist) * camEase;
+
+    // Smooth eigenmode transition & physical energy decay
+    state.modeBlend = Math.min(1.0, state.modeBlend + rawDt * 2.1);
+    const exciteFloor = state.bow ? 0.34 : 0.09;
+    state.excite = Math.max(exciteFloor, state.excite * Math.exp(-rawDt * 0.55));
+    state.rimFlash *= Math.exp(-rawDt * 2.2);
+    state.pointerVel[0] *= 0.84;
+    state.pointerVel[1] *= 0.84;
+
+    // Occasional whisper-soft acoustic breath ripple so caustics keep dancing gently
+    ambientPulseTimer -= rawDt;
+    if (ambientPulseTimer <= 0 && !state.pointerMode) {
+      ambientPulseTimer = 9.0 + Math.random() * 5.0;
+      const a = Math.random() * Math.PI * 2;
+      state.strikePending = true;
+      state.strikePos = [Math.cos(a) * 0.88, Math.sin(a) * 0.88];
+      state.strikeStrength = 0.28;
+      state.excite = Math.max(state.excite, 0.28);
+    }
+
+    state.time += rawDt;
+    stepSimulation(Math.min(0.022, rawDt));
+    renderFrame();
+
+    const instFps = 1.0 / rawDt;
+    state.fpsSmooth = state.fpsSmooth * 0.92 + instFps * 0.08;
+    hudTimer += rawDt;
+    if (hudTimer > 0.35) {
+      hudTimer = 0;
+      updateReadouts();
+    }
+
+    requestAnimationFrame(tick);
+  }
+
+  // Expose tiny debug hook for automated visual inspection without touching UX
+  window.__rvDebug = {
+    setMode,
+    setMaterial,
+    strikeVessel,
+    scatter: () => { state.scatterPulse = 1.0; state.excite = 1.0; },
+    orbit: (yaw, pitch, dist) => {
+      state.yaw = state.targetYaw = yaw;
+      state.pitch = state.targetPitch = pitch;
+      if (dist) state.dist = state.targetDist = dist;
+    },
+    getState: () => ({
+      m: state.m, n: state.n, mat: state.matIdx,
+      fps: Math.round(state.fpsSmooth),
+      canvas: [canvas.width, canvas.height],
+      extFloat: Boolean(extFloat),
+      time: state.time
+    })
+  };
+
+  updateReadouts();
+  renderFrame();
+  requestAnimationFrame(tick);
+})();
+</script>
+</body>
+</html>
